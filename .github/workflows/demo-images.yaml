@@ -1,0 +1,64 @@
+name: '🖼️ Render Demo Images'
+
+# Renders the images in docs/examples with the plugin's own generators and commits the ones that changed to
+# unstable. It runs when a push to unstable changes how an image is drawn, a template, or the bundled fonts,
+# and by hand from the Actions tab. A stable release takes the images with the rest of unstable.
+#
+# A push made with a workflow's own token starts no other workflow, so the commit starts no build or test run.
+# It holds images only.
+
+on:
+  push:
+    branches:
+      - unstable
+    paths:
+      - 'Jellyfin.Plugin.Bract/Services/**'
+      - 'Jellyfin.Plugin.Bract/Models/**'
+      - 'Jellyfin.Plugin.Bract/Utilities/**'
+      - 'Jellyfin.Plugin.Bract/Assets/**'
+      - 'Jellyfin.Plugin.Bract.Demo/**'
+      - 'docs/examples/**/Template.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: demo-images
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: unstable
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Render
+        working-directory: Jellyfin.Plugin.Bract.Demo
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet run -c Release
+
+      - name: Commit the images that changed
+        run: |
+          set -euo pipefail
+          git add docs/examples
+          if git diff --cached --quiet; then
+            echo "::notice::Every demo image is as the last render left it."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "render the demo images"
+          git pull --rebase origin unstable
+          git push origin HEAD:unstable

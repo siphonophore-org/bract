@@ -16,7 +16,7 @@ Test each behavior at the lowest layer that can prove it. Go up a layer only for
 | Render | A generator, composer, or frame scorer draws or ranks pixels as it should, on bitmaps built in the test | `dotnet test` | Seconds |
 | Docs and templates | Every setting and style is in the docs, every example template loads, and nothing is spelled the British way | `dotnet test` | Seconds |
 | JavaScript | Page logic, such as the tool list and what a card shows | `node --test` | Seconds |
-| Demo render | Every template in `docs/examples/` still renders end to end | `dotnet run` in the Demo project | Minutes |
+| Demo render | Every template in `docs/examples/` still renders end to end | The **Render Demo Images** workflow, or `dotnet run` in the Demo project | Minutes |
 | Page | A tool loads, saves, and shows its results | A test server | Minutes |
 
 | A change to | Needs |
@@ -137,7 +137,7 @@ A page can be checked in a harness before it goes to a test server, and the docs
 
 ## Demo Render
 
-The Demo project renders every template in `docs/examples/` with the plugin's own generators and writes the images beside them. No workflow runs it, so the images change only when someone runs it and commits them.
+The Demo project renders every template in `docs/examples/` with the plugin's own generators and writes the images beside them. `.github/workflows/demo-images.yaml` runs it on every push to `unstable` that changes a style, a template, or the bundled fonts, and commits the images that changed to `unstable`. Start it by hand from the Actions tab to render at any other time. Run it yourself to look at a change before pushing, and leave the committing to the workflow, since a render on another system draws text a little differently.
 
 ```bash
 cd Jellyfin.Plugin.Bract.Demo && dotnet run

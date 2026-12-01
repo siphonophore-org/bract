@@ -53,11 +53,7 @@ A feature release is cut on `unstable`, then **Sync Branches** with `promote` mo
 
     Open every tool, save each one, and generate an image from **Edit Images**. Every check must run on the commit that is released. Run them again after any later change.
 
-6. **Demo images.** No workflow renders the images in `docs/examples/`. When a style, a template, or the bundled fonts draw differently since the last stable release, run the demo render, look at the images that changed, and commit them on `unstable` before the release is set. See [testing.md](testing.md#demo-render).
-
-    ```bash
-    cd Jellyfin.Plugin.Bract.Demo && dotnet run
-    ```
+6. **Demo images.** The **Render Demo Images** workflow renders the images in `docs/examples/` and commits the ones that changed to `unstable`, on every push there that changes a style, a template, or the bundled fonts. Check its last run passed, pull its commit, and look at the images that changed before the release is set. See [testing.md](testing.md#demo-render).
 
 7. **Artwork.** The build downloads the installed plugin's image from `brand/bract/catalog.png` in the Siphonophore repository, and the catalog, docs, and README load theirs from the same folder. Change the artwork there, never in this repository.
 8. **Docs.** Every page describes this release. Retake the screenshots with the kit in [tools/screenshots](../tools/screenshots/README.md), any whose subject changed and all of them when the Stolon version changed. Update [Versioning](../docs/Versioning.md) when how releases are numbered or published changed, and [Architecture](../docs/Architecture.md) when how a poster is drawn changed.
@@ -133,7 +129,7 @@ The Siphonophore plugins run the same workflow files, line for line. Each file r
 * [ ] A configuration, `logos.json`, and a template from the last release still load.
 * [ ] `dotnet build`, `dotnet test`, and the JS tests pass on the released commit.
 * [ ] The zip from `./build.sh` was installed on a test server and every tool was opened.
-* [ ] The demo images were rendered and committed on `unstable` when a style, a template, or a bundled font changed.
+* [ ] The last **Render Demo Images** run passed, and the images it changed were looked at.
 * [ ] Docs, screenshots, Versioning, and Architecture describe this release.
 * [ ] The guides in `skills/` hold what the release taught.
 * [ ] `mkdocs build --strict` passes.
