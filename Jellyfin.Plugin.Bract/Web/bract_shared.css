@@ -1,0 +1,62 @@
+/* bract_shared.css */
+/* The layout the Designs, Logos, Profiles, and Settings pages add between Stolon components. Every class carries the bract- prefix. */
+
+/* bract-section-note */
+/* The space under the one line at the top of a section saying what it is for. */
+/* Example: <div class="fieldDescription bract-section-note">How frames are taken from a video.</div> */
+.bract-section-note {
+    margin: 0 0 var(--stolon-gap-wide);
+}
+
+/* bract-preview */
+/* The live preview column: the Preview Frames, the note under them, the Preview as field, and the sample images. */
+/* Example: <div class="bract-preview"><div class="bract-preview-pair"></div><div id="previewSamples"></div></div> */
+.bract-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stolon-gap-wide);
+}
+
+/* bract-logo-preview */
+/* The Logos tab's preview column, kept to the width a logo needs. */
+/* Example: <div class="bract-preview bract-logo-preview"><div id="logoPreviewHost"></div></div> */
+.bract-logo-preview {
+    max-width: 35rem;
+}
+
+/* bract-preview-pair */
+/* The landscape, portrait, and square Preview Frames side by side, each sized to its shape, with its caption under it. */
+/* Example: <div class="bract-preview-pair"><div class="bract-preview-shape"><div id="posterPreviewLandscape"></div><div class="fieldDescription">Landscape</div></div></div> */
+.bract-preview-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stolon-gap-wide);
+}
+
+.bract-preview-shape {
+    flex: 8 1 0;
+    min-width: 10rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--stolon-gap-narrow);
+}
+
+.bract-preview-shape.bract-portrait {
+    flex: 3 1 0;
+}
+
+.bract-preview-shape.bract-square {
+    flex: 4.5 1 0;
+}
+
+/* bract-field */
+/* A color setting's label, Stolon Color Picker, and help text. It sits outside inputContainer, whose server rule stretches every input inside it to full width. */
+/* Example: <div class="bract-field"><label for="txtColor">Text color</label><div data-color-field></div><div class="fieldDescription">ARGB hex color.</div></div> */
+.bract-field {
+    margin: 0 0 var(--stolon-gap-wide);
+}
+
+.bract-field > label {
+    display: block;
+    margin: 0 0 var(--stolon-gap-narrow);
+}

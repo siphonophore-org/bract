@@ -1,0 +1,42 @@
+.bract-posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 24rem;
+  margin: 1rem 0;
+}
+
+.bract-posters figure {
+  margin: 0;
+}
+
+.bract-posters img,
+.bract-episodes img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.3rem;
+}
+
+.bract-posters figcaption {
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.bract-episodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 2rem;
+}
+
+.bract-episodes p {
+  display: contents;
+}
+
+@media screen and (max-width: 44em) {
+  .bract-episodes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

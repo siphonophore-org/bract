@@ -1,0 +1,233 @@
+<!-- bract_logos.html -->
+<!-- The Logos tool, which edits text logo designs and previews them against a sample name. -->
+
+<div id="BractLogosPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox"
+     data-controller="__plugin/bract_logos.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="BractLogosForm">
+                <div class="verticalSection verticalSection-extrabottompadding">
+
+                    <div class="fieldDescription" data-str="HelpLogosIntro">Sets how each logo design draws a title as a text logo. Profiles pick which design an item gets.</div>
+
+                    <!-- Logo Selector -->
+                    <div class="stolon-selector">
+                        <select is="emby-select" id="selectLogo" class="stolon-selector-dropdown" aria-label="Logo design" data-str-label="LabelLogoDesign"></select>
+                        <div class="stolon-selector-actions">
+                            <button is="emby-button" type="button" id="btnNewLogo" class="raised stolon-button stolon-primary" title="New" data-str-title="New">
+                                <span class="material-icons" aria-hidden="true">add</span>
+                                <span data-str="New">New</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnRenameLogo" class="raised stolon-button stolon-secondary" title="Rename" data-str-title="ButtonRename">
+                                <span class="material-icons" aria-hidden="true">edit</span>
+                                <span data-str="ButtonRename">Rename</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnDeleteLogo" class="raised stolon-button stolon-destructive" title="Remove" data-str-title="ButtonRemove">
+                                <span class="material-icons" aria-hidden="true">delete</span>
+                                <span data-str="ButtonRemove">Remove</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="logoStatus" class="stolon-status-text" role="status"></div>
+
+                    <!-- Live preview -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">preview</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderLivePreview">Live preview</span>
+                        </div>
+                        <div class="stolon-collapsible-content">
+                            <div class="bract-preview bract-logo-preview">
+                                <div id="logoPreviewHost"></div>
+                                <div class="inputContainer">
+                                    <label for="txtSampleName" data-str="LabelSampleName">Sample name</label>
+                                    <input is="emby-input" type="text" id="txtSampleName" placeholder="Demo Logo Text" data-str-placeholder="PlaceholderSampleName" />
+                                    <div class="fieldDescription" data-str="HelpSampleName">The name the preview draws. It is not saved.</div>
+                                </div>
+                                <div id="logoColorSource" class="stolon-hidden"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Text -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">text_fields</span></span>
+                            <span class="stolon-collapsible-title" data-str="LabelTypeText">Text</span>
+                        </div>
+                        <div class="stolon-collapsible-content">
+                            <div class="inputContainer">
+                                <label for="selectTitleSource"></label>
+                                <select is="emby-select" id="selectTitleSource" data-setting="TitleSource" data-default="Title"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectLetterCase"></label>
+                                <select is="emby-select" id="selectLetterCase" data-setting="LetterCase" data-default="AsWritten"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkStripYear" data-setting="StripYear" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectSubtitleMode"></label>
+                                <select is="emby-select" id="selectSubtitleMode" data-setting="SubtitleMode" data-default="Keep"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer" id="secondarySizeContainer">
+                                <label for="txtSecondarySize"></label>
+                                <input is="emby-input" type="number" id="txtSecondarySize" min="20" max="90" step="5" data-setting="SecondarySize" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtCustomRegex"></label>
+                                <input is="emby-input" type="text" id="txtCustomRegex" placeholder="^The\s+" data-setting="CustomRegex" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+
+                            <div class="inputContainer">
+                                <label for="txtMaxLines"></label>
+                                <input is="emby-input" type="number" id="txtMaxLines" min="1" max="4" step="1" data-setting="MaxLines" data-default="2" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Font -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="logoFontContent" data-target="logoFontContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">font_download</span></span>
+                            <span class="stolon-collapsible-title" data-str="LabelFont">Font</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="logoFontContent" class="stolon-collapsible-content stolon-collapsed">
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkLogoUseCustomFont" data-setting="UseCustomFont" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="logoFontPath" class="inputContainer">
+                                <label for="txtLogoFontPath"></label>
+                                <input is="emby-input" type="text" id="txtLogoFontPath" placeholder="/path/to/font.ttf" data-setting="FontPath" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="logoFontPicker">
+                                <div class="inputContainer">
+                                    <label for="selectLogoFontFamily"></label>
+                                    <select is="emby-select" id="selectLogoFontFamily" data-setting="FontFamily" data-default="Montserrat">
+                                        <option value="Montserrat">Montserrat</option>
+                                    </select>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectLogoFontStyle"></label>
+                                    <select is="emby-select" id="selectLogoFontStyle" data-setting="FontStyle" data-default="Bold"></select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Color -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="logoColorContent" data-target="logoColorContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">colorize</span></span>
+                            <span class="stolon-collapsible-title" data-str="OptionColor">Color</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="logoColorContent" class="stolon-collapsible-content stolon-collapsed">
+                            <div class="inputContainer">
+                                <label for="selectLogoFill"></label>
+                                <select is="emby-select" id="selectLogoFill" data-setting="Fill" data-default="Color"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="logoColorOptions">
+                            <div class="inputContainer">
+                                <label for="selectColorSource"></label>
+                                <select is="emby-select" id="selectColorSource" data-setting="ColorSource" data-default="Fixed"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="bract-field">
+                                <label for="txtLogoColor" data-str-opacity="LabelTextOpacity" data-str="LabelTextColor">Text color</label>
+                                <div data-color-field>
+                                        <input type="hidden" id="txtLogoColor" data-setting="Color" data-fallback="#FFFFFFFF" />
+                                    </div>
+                                <div id="descLogoColor" class="fieldDescription" data-str-opacity="HelpLogoTextOpacity" data-str="HelpTextColor">ARGB hex color for the text.</div>
+                            </div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkLogoShadow" data-setting="ShadowEnabled" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkLogoOutline" data-setting="OutlineEnabled" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                            </div>
+
+                            <div id="logoOutlineOptions" class="stolon-indent">
+                                <div class="bract-field">
+                                    <label for="txtLogoOutlineColor"></label>
+                                    <div data-color-field>
+                                        <input type="hidden" id="txtLogoOutlineColor" data-setting="OutlineColor" data-fallback="#FF000000" />
+                                    </div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtLogoOutlineWidth"></label>
+                                    <input is="emby-input" type="number" id="txtLogoOutlineWidth" min="0" max="20" step="0.5" data-setting="OutlineWidth" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Size -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="logoSizeContent" data-target="logoSizeContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">format_size</span></span>
+                            <span class="stolon-collapsible-title" data-str="LabelSize">Size</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="logoSizeContent" class="stolon-collapsible-content stolon-collapsed">
+                            <div class="inputContainer">
+                                <label for="txtLogoWidth"></label>
+                                <input is="emby-input" type="number" id="txtLogoWidth" min="100" max="4000" step="1" data-setting="Width" data-type="number" />
+                            </div>
+                            <div class="inputContainer">
+                                <label for="txtLogoHeight"></label>
+                                <input is="emby-input" type="number" id="txtLogoHeight" min="40" max="2000" step="1" data-setting="Height" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="saveBarHost"></div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="configurationpage?name=bract_stolon.css">
+    <link rel="stylesheet" href="configurationpage?name=bract_shared.css">
+</div>

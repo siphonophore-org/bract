@@ -1,0 +1,59 @@
+site_name: Bract
+site_description: A Jellyfin plugin that draws artwork for your library from your own video.
+site_url: https://bract.siphonophore.org/
+repo_url: https://github.com/siphonophore-org/bract
+repo_name: siphonophore-org/bract
+edit_uri: edit/main/docs/
+docs_dir: docs
+exclude_docs: |
+  plans/
+
+theme:
+  name: material
+  logo: https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/logo.svg
+  favicon: https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Overview: index.md
+  - Getting Started:
+      - Installation: Installation.md
+  - Designs:
+      - Poster Styles: Styles.md
+      - Design Examples: EXAMPLES.md
+      - Live Preview: Preview.md
+  - Reference:
+      - Settings: SETTINGS.md
+      - Poster Architecture: Architecture.md
+      - Versioning: Versioning.md

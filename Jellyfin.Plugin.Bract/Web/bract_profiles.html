@@ -1,0 +1,83 @@
+<!-- bract_profiles.html -->
+<!-- The Profiles tool, which picks the images each kind of item gets and the items each profile applies to. -->
+
+<div id="BractProfilesPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox"
+     data-controller="__plugin/bract_profiles.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="BractProfilesForm">
+                <div class="verticalSection verticalSection-extrabottompadding">
+
+                    <div class="fieldDescription" data-str="HelpProfilesIntro">Sets which images are made for each kind of item, and which design draws each one.</div>
+
+                    <!-- Profile Selector -->
+                    <div class="stolon-selector">
+                        <select is="emby-select" id="selectProfile" class="stolon-selector-dropdown" aria-label="Profile" data-str-label="Profile"></select>
+                        <div class="stolon-selector-actions">
+                            <button is="emby-button" type="button" id="btnNewProfile" class="raised stolon-button stolon-primary" title="New" data-str-title="New">
+                                <span class="material-icons" aria-hidden="true">add</span>
+                                <span data-str="New">New</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnRenameProfile" class="raised stolon-button stolon-secondary" title="Rename" data-str-title="ButtonRename">
+                                <span class="material-icons" aria-hidden="true">edit</span>
+                                <span data-str="ButtonRename">Rename</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnDeleteProfile" class="raised stolon-button stolon-destructive" title="Remove" data-str-title="ButtonRemove">
+                                <span class="material-icons" aria-hidden="true">delete</span>
+                                <span data-str="ButtonRemove">Remove</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Assignment -->
+                    <div id="assignmentSection" class="stolon-collapsible-section stolon-fixed stolon-hidden">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">video_library</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderAssignedItems">Assigned items</span>
+                        </div>
+                        <div class="stolon-collapsible-content">
+                            <div class="fieldDescription bract-section-note" data-str="HeaderAssignedItemsNote">Pick the items this profile draws. Anything not picked uses the default profile.</div>
+                            <div id="assignmentTabs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Images -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">photo_library</span></span>
+                            <span class="stolon-collapsible-title" data-str="Images">Images</span>
+                        </div>
+                        <div class="stolon-collapsible-content">
+                            <div class="fieldDescription bract-section-note" data-str="HeaderImagesNote">Pick which images each kind of item gets and the designs they use. A second and third design add choices to Edit Images.</div>
+                            <div id="slotTabs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Backdrops -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">wallpaper</span></span>
+                            <span class="stolon-collapsible-title" data-str="Backdrops">Backdrops</span>
+                        </div>
+                        <div id="backdropContent" class="stolon-collapsible-content">
+
+                            <div class="inputContainer">
+                                <label for="txtBackdropRatio"></label>
+                                <input is="emby-input" type="text" id="txtBackdropRatio" placeholder="16:9" data-backdrop-setting="AspectRatio" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div id="saveBarHost"></div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="configurationpage?name=bract_stolon.css">
+    <link rel="stylesheet" href="configurationpage?name=bract_shared.css">
+</div>

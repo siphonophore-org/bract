@@ -1,0 +1,464 @@
+// bract_shared.js
+// The one module that imports Stolon, with the tool list, the tool app, and the page wrapper every Bract page uses.
+//
+// Bract is one page, bract, whose sidebar lists every tool, and each tool is its own registered page that Stolon's tool app swaps in place.
+
+import {
+    createColorPicker,
+    createSliderField,
+    createConfigPage,
+    createFilePicker,
+    createList,
+    createMatrixGrid,
+    createMediaCard,
+    createMediaPicker,
+    createPreviewFrame,
+    createRecordList,
+    createSaveBar,
+    createStatusCardGrid,
+    createSubTabs,
+    createToolApp,
+    confirmDialog,
+    downloadJson,
+    errorText,
+    generateGuid,
+    initCollapsibles,
+    loadTranslations,
+    openDialog,
+    openTool,
+    pickJsonFile,
+    promptSidecar,
+    validateAll
+} from './configurationpage?name=bract_stolon.js';
+
+export {
+    createFilePicker,
+    createList,
+    createMatrixGrid,
+    createMediaCard,
+    createMediaPicker,
+    createPreviewFrame,
+    createRecordList,
+    createStatusCardGrid,
+    createSubTabs,
+    confirmDialog,
+    downloadJson,
+    generateGuid,
+    initCollapsibles,
+    openTool,
+    pickJsonFile,
+    promptSidecar
+};
+
+export var PLUGIN_ID = 'b6b83f06-4eb5-406f-ad05-492abd7deb6e';
+
+// PROVIDER_NAME
+// The name Bract's image fetcher has in a library's settings.
+export var PROVIDER_NAME = 'Bract';
+
+// t
+// The plugin's strings in the viewer's language. It is set before startBractPage builds a page, and a failed load gives a handle with no strings.
+export var t = null;
+
+// strings
+// The one load of the plugin's strings, shared by every page.
+var strings = null;
+
+// loadStrings
+// Loads the plugin's strings once and sets t.
+//
+// Output
+// [Promise]: Resolves once t is set. It never rejects.
+function loadStrings() {
+    if (!strings) {
+        strings = loadTranslations('Bract/Translations').then(function (handle) {
+            t = handle;
+        });
+    }
+    return strings;
+}
+
+// startBractPage
+// Builds a page once the strings have loaded. The tool app can show the view before they arrive, so the page then gets that show once its handlers exist.
+//
+// Inputs
+// view [HTMLElement]: The page element.
+// build [function]: Takes the view and builds the page through createBractPage.
+export function startBractPage(view, build) {
+    var shown = false;
+    function onShow() { shown = true; }
+    function onHide() { shown = false; }
+    view.addEventListener('viewshow', onShow);
+    view.addEventListener('viewhide', onHide);
+
+    loadStrings().then(function () {
+        view.removeEventListener('viewshow', onShow);
+        view.removeEventListener('viewhide', onHide);
+        build(view);
+        if (shown) view.dispatchEvent(new CustomEvent('viewshow', { detail: {} }));
+    });
+}
+
+// toolName
+// Names a sidebar entry in the viewer's language, or in English until the strings have loaded.
+//
+// Inputs
+// key [string]: The key of the entry's name.
+// english [string]: The name to show before the strings load.
+//
+// Output
+// [string]: The entry's name.
+function toolName(key, english) {
+    return t ? t.tr(key, english) : english;
+}
+
+// bractTools
+// Lists Bract's tools in the order the sidebar shows them, the dashboard first.
+//
+// Output
+// [Array<object>]: Each tool's key, name, icon, and the registered page it shows.
+export function bractTools() {
+    return [
+        { key: 'dashboard', name: toolName('TabDashboard', 'Dashboard'), icon: 'dashboard', page: 'bract_dashboard' },
+        { key: 'designs', name: toolName('TabDesigns', 'Designs'), icon: 'palette', page: 'bract_posters' },
+        { key: 'logos', name: toolName('TabLogos', 'Logos'), icon: 'branding_watermark', page: 'bract_logos' },
+        { key: 'profiles', name: toolName('TabProfiles', 'Profiles'), icon: 'assignment', page: 'bract_profiles' },
+        { key: 'settings', name: toolName('Settings', 'Settings'), icon: 'settings', page: 'bract_settings' }
+    ];
+}
+
+// createBractApp
+// Builds the Bract page: Stolon's tool app with every Bract tool, which swaps each tool in place. The app is built at once, so it catches the page's first show, and the sidebar names turn to the viewer's language once the strings arrive.
+//
+// Inputs
+// view [HTMLElement]: The host page the dashboard passes to the controller.
+//
+// Output
+// [object]: The tool app's handle.
+export function createBractApp(view) {
+    var app = createToolApp(view, { storageKey: 'bract', name: 'Bract', tools: bractTools });
+    loadStrings().then(function () { app.refreshTools(); });
+    return app;
+}
+
+// withLanguage
+// Adds the viewer's language to a plugin route, so the server answers in it.
+//
+// Inputs
+// path [string]: The route, such as Bract/SettingOptions.
+// query [object]: Any other query values.
+//
+// Output
+// [string]: The full address.
+export function withLanguage(path, query) {
+    return ApiClient.getUrl(path, Object.assign({ language: t.language }, query || {}));
+}
+
+// createBractPage
+// Wires a tool's page through Stolon's createConfigPage with this plugin's id and route prefix, and translates the page's marked markup before it binds.
+//
+// Inputs
+// view [HTMLElement]: The tool's view, which the tool app passes to the controller.
+// opts [object]: The bind, load, and onHide callbacks createConfigPage takes.
+//
+// Output
+// [object]: The page handle from createConfigPage.
+export function createBractPage(view, opts) {
+    return createConfigPage(view, Object.assign({
+        pluginId: PLUGIN_ID,
+        apiPrefix: 'Bract'
+    }, opts, {
+        bind: function (shared, page) {
+            t.apply(view);
+            if (opts.bind) opts.bind(shared, page);
+        }
+    }));
+}
+
+// fontGroups
+// The font list's groups, in the order a family name is looked up.
+//
+// Output
+// [Array<object>]: Each group's source and heading.
+function fontGroups() {
+    return [
+        { source: 'Uploaded', label: t.tr('GroupUploaded') },
+        { source: 'Bundled', label: t.tr('LabelBundled') },
+        { source: 'System', label: t.tr('TabServer') }
+    ];
+}
+
+// loadFontFamilies
+// Fills each font family select from the server, grouped as uploaded, bundled, then installed on the server, each group under its own heading. The list is read again on every call, so a font uploaded in Settings shows the next time a tab opens.
+//
+// Inputs
+// selects [Array<HTMLSelectElement>]: The font family selects to fill.
+//
+// Output
+// [Promise]: Resolves once the selects are filled, or left as they were when the list cannot be read.
+export function loadFontFamilies(selects) {
+    return ApiClient.ajax({
+        type: 'GET',
+        url: ApiClient.getUrl('Bract/Fonts'),
+        dataType: 'json'
+    }).then(function (families) {
+        if (!families || !families.length) return;
+
+        selects.forEach(function (select) {
+            select.innerHTML = '';
+            fontGroups().forEach(function (group) {
+                var names = families.filter(function (f) { return f.source === group.source; });
+                if (!names.length) return;
+
+                var optgroup = document.createElement('optgroup');
+                optgroup.label = group.label;
+                names.forEach(function (f) {
+                    var option = document.createElement('option');
+                    option.value = f.family;
+                    option.textContent = f.family;
+                    optgroup.appendChild(option);
+                });
+                select.appendChild(optgroup);
+            });
+
+            // Keep a sensible default selectable when the server has no font of the default's name.
+            var known = families.some(function (f) { return f.family === select.getAttribute('data-default'); });
+            if (!known) select.setAttribute('data-default', families[0].family);
+        });
+    }).catch(function (error) {
+        console.error('Failed to load font families:', error);
+    });
+}
+
+// sameId
+// Compares two GUIDs, ignoring case and dashes.
+//
+// Inputs
+// a [string]: One id.
+// b [string]: The other id.
+//
+// Output
+// [boolean]: Whether they name the same item.
+export function sameId(a, b) {
+    return String(a || '').replace(/-/g, '').toLowerCase() === String(b || '').replace(/-/g, '').toLowerCase();
+}
+
+// promptName
+// Asks for a record's name in a Stolon sidecar and checks it before it closes.
+//
+// Inputs
+// title [string]: The dialog title.
+// value [string]: The name to start with.
+// placeholder [string]: An example name.
+// check [function]: Takes the trimmed name and returns an error sentence, or nothing when it is fine.
+//
+// Output
+// [Promise<string|null>]: The trimmed name, or null when cancelled.
+export function promptName(title, value, placeholder, check) {
+    return promptSidecar([{
+        name: 'name',
+        label: t.tr('Name'),
+        value: value || '',
+        placeholder: placeholder || '',
+        required: true,
+        validate: function (text) {
+            return check ? check(String(text || '').trim()) : null;
+        }
+    }], { title: title }).then(function (values) {
+        return values ? String(values.name || '').trim() : null;
+    });
+}
+
+// openImageDialog
+// Shows one image large in a Stolon dialog, drawn in a Stolon Preview Frame.
+//
+// Inputs
+// title [string]: The dialog title, which also names the image.
+// src [string]: The image address.
+export function openImageDialog(title, src) {
+    var frame = createPreviewFrame({
+        label: title,
+        backgrounds: false,
+        zoom: false,
+        render: function () { return src; }
+    });
+    openDialog({ title: title, body: frame.element, size: 'large', onClose: function () { frame.destroy(); } });
+    frame.refresh();
+}
+
+// disableHiddenFields
+// Disables every field a show or hide rule has taken off screen, and enables the rest, so Stolon's validation skips the hidden ones.
+//
+// Inputs
+// root [ParentNode]: The form whose fields are checked.
+export function disableHiddenFields(root) {
+    root.querySelectorAll('input, select, textarea').forEach(function (el) {
+        if (el.type === 'hidden') return;
+        el.disabled = !!el.closest('.stolon-hidden, [hidden]');
+    });
+}
+
+// revealInvalid
+// Opens the collapsed section that holds the first field Stolon marked invalid, and moves focus to it.
+//
+// Inputs
+// root [ParentNode]: The form that was checked.
+function revealInvalid(root) {
+    var field = root.querySelector('[aria-invalid="true"]');
+    if (!field) return;
+    var content = field.closest('.stolon-collapsible-content.stolon-collapsed');
+    if (content) {
+        var header = root.querySelector('.stolon-collapsible-header[data-target="' + content.id + '"]');
+        if (header) header.click();
+    }
+    field.focus();
+}
+
+// createBractSaveBar
+// Draws Stolon's Save Bar in a host, checks the form through Stolon's validation first, and keeps the bar in step with a change tracker.
+//
+// Inputs
+// form [HTMLFormElement]: The form whose fields are checked before a save. Enter in a field saves too.
+// host [HTMLElement]: Where the bar goes.
+// tracker [object]: The page's change tracker from shared.createChangeTracker.
+// opts [object]: save, a function returning a promise that rejects with a sentence or an error; savedText; failedText; and saveText, pendingText, and savingText for a bar that does more than save.
+//
+// Output
+// [object]: The Save Bar handle, with check, which shows Unsaved changes while the tracker is dirty, and markClean, which clears it after a load.
+export function createBractSaveBar(form, host, tracker, opts) {
+    var bar = createSaveBar({
+        fill: true,
+        saveText: opts.saveText,
+        pendingText: opts.pendingText,
+        savingText: opts.savingText,
+        savedText: opts.savedText,
+        failedText: opts.failedText,
+        onSave: function () {
+            if (!validateAll(form)) {
+                revealInvalid(form);
+                return Promise.reject(new Error(t.tr('Stolon.FixFields')));
+            }
+            return Promise.resolve().then(opts.save).then(function () {
+                tracker.markClean();
+            }, function (reason) {
+                if (typeof reason === 'string') throw new Error(reason);
+                return errorText(reason, opts.failedText).then(function (sentence) { throw new Error(sentence); });
+            });
+        }
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        bar.save();
+    });
+
+    host.appendChild(bar.element);
+    bar.check = function () { bar.setDirty(tracker.check()); };
+    bar.markClean = function () { tracker.markClean(); bar.setDirty(false); };
+    return bar;
+}
+
+// bindColorField
+// Draws one ARGB color setting with Stolon's Color Picker, and its opacity alone on Stolon's slider when the image gives the color.
+//
+// Inputs
+// field [HTMLElement]: The data-color-field element that holds the setting's hidden input.
+// onChange [function]: Called after the reader changes the color or the opacity.
+//
+// Output
+// [object]: A handle with sync, which redraws from the stored value, and setOpacityOnly, which shows the opacity slider alone.
+export function bindColorField(field, onChange) {
+    var input = field.querySelector('input[data-setting]');
+    var fallback = input.getAttribute('data-fallback') || '#FFFFFFFF';
+    var label = field.closest('.bract-field').querySelector('label[for="' + input.id + '"]');
+    var quiet = false;
+
+    function current() {
+        return input.value || fallback;
+    }
+
+    var picker = createColorPicker({
+        format: 'argb',
+        value: current(),
+        label: label ? label.textContent : undefined,
+        onChange: function (value) {
+            if (quiet) return;
+            input.value = String(value).toUpperCase();
+            quiet = true;
+            opacity.setValue(alphaPercent(input.value));
+            quiet = false;
+            onChange();
+        }
+    });
+
+    var opacity = createSliderField({
+        min: 0,
+        max: 100,
+        suffix: '%',
+        value: alphaPercent(current()),
+        label: t.tr('LabelOpacity'),
+        onChange: function (percent) {
+            if (quiet) return;
+            input.value = withAlpha(current(), percent);
+            quiet = true;
+            picker.setValue(input.value);
+            quiet = false;
+            onChange();
+        }
+    });
+
+    picker.input.id = input.id + 'Color';
+    opacity.input.id = input.id + 'Opacity';
+    var colorBox = document.createElement('div');
+    colorBox.appendChild(picker.element);
+    var opacityBox = document.createElement('div');
+    opacityBox.hidden = true;
+    opacityBox.appendChild(opacity.element);
+    field.appendChild(colorBox);
+    field.appendChild(opacityBox);
+    if (label) label.htmlFor = picker.input.id;
+
+    return {
+        sync: function () {
+            quiet = true;
+            picker.setValue(current());
+            opacity.setValue(alphaPercent(current()));
+            quiet = false;
+        },
+        setOpacityOnly: function (on) {
+            colorBox.hidden = on;
+            opacityBox.hidden = !on;
+            if (label) label.htmlFor = on ? opacity.input.id : picker.input.id;
+        }
+    };
+}
+
+// alphaPercent
+// Reads the opacity of an ARGB color as a percent.
+//
+// Inputs
+// value [string]: A color as #AARRGGBB or #RRGGBB.
+//
+// Output
+// [number]: The opacity from 0 to 100.
+export function alphaPercent(value) {
+    var hex = String(value || '').replace('#', '');
+    if (hex.length !== 8) return 100;
+    return Math.round(parseInt(hex.substring(0, 2), 16) * 100 / 255);
+}
+
+// withAlpha
+// Gives an ARGB color a new opacity and keeps its red, green, and blue.
+//
+// Inputs
+// value [string]: A color as #AARRGGBB or #RRGGBB.
+// percent [number]: The opacity from 0 to 100.
+//
+// Output
+// [string]: The color as #AARRGGBB.
+export function withAlpha(value, percent) {
+    var hex = String(value || '').replace('#', '');
+    var rgb = hex.length === 8 ? hex.substring(2) : (hex.length === 6 ? hex : 'FFFFFF');
+    var alpha = Math.max(0, Math.min(255, Math.round(percent * 255 / 100)));
+    return ('#' + alpha.toString(16).padStart(2, '0') + rgb).toUpperCase();
+}

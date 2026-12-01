@@ -1,0 +1,213 @@
+<!-- bract_settings.html -->
+<!-- The Settings tool, with the plugin wide options, frame extraction, and the uploaded fonts. -->
+
+<div id="BractSettingsPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox"
+     data-controller="__plugin/bract_settings.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="BractSettingsForm">
+                <div class="verticalSection">
+
+                    <div class="fieldDescription bract-section-note" data-str="HeaderSettingsNote">Bract is turned on per library, under Image Fetchers in that library's settings. Profiles decide which images it makes.</div>
+
+                    <!-- General: open, since it is the first thing set -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header" aria-expanded="true" aria-controls="generalContent" data-target="generalContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">tune</span></span>
+                            <span class="stolon-collapsible-title" data-str="General">General</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="generalContent" class="stolon-collapsible-content">
+
+                            <div class="inputContainer">
+                                <label for="txtImageChoiceCount" data-str="LabelImageChoiceCount">Choices in Edit Images</label>
+                                <input is="emby-input" type="number" id="txtImageChoiceCount" min="1" max="1000" step="1" />
+                                <div class="fieldDescription" data-str="HelpImageChoiceCount">Choices offered per image type in Edit Images. Each is a different frame, so a higher number is slower to open.</div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtImageCacheMinutes" data-str="LabelImageCacheMinutes">Edit Images cache (minutes)</label>
+                                <input is="emby-input" type="number" id="txtImageCacheMinutes" min="5" max="1440" step="1" />
+                                <div class="fieldDescription" data-str="HelpImageCacheMinutes">How long the choices rendered for Edit Images stay available, 5 to 1440. Until then, reopening the dialog or switching image type shows the same choices instead of rendering new ones.</div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtFixedSeed" data-str="LabelFixedFrameSeed">Fixed frame seed</label>
+                                <input is="emby-input" type="number" id="txtFixedSeed" step="1" placeholder="Random" data-str-placeholder="OptionRandom" />
+                                <div class="fieldDescription" data-str="HelpFixedFrameSeed">Any whole number makes frame choice repeatable, so an item always gets the same frames. Empty picks new ones each refresh.</div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Frame extraction -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="frameExtractionContent" data-target="frameExtractionContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">movie_filter</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderFrameExtraction">Frame extraction</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="frameExtractionContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div class="fieldDescription bract-section-note" data-str="HeaderFrameExtractionNote">How frames are taken from a video and cleaned up, for every poster and every backdrop.</div>
+
+                            <div class="inputContainer">
+                                <label for="txtExtractWindowStart"></label>
+                                <input is="emby-input" type="number" id="txtExtractWindowStart" min="0" max="100" step="1" data-frame-setting="ExtractWindowStart" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+                            <div class="inputContainer">
+                                <label for="txtExtractWindowEnd"></label>
+                                <input is="emby-input" type="number" id="txtExtractWindowEnd" min="0" max="100" step="1" data-frame-setting="ExtractWindowEnd" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtVideosPerParent"></label>
+                                <input is="emby-input" type="number" id="txtVideosPerParent" min="0" max="2000" step="1" data-frame-setting="VideosPerParent" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtSamplesPerFrame"></label>
+                                <input is="emby-input" type="number" id="txtSamplesPerFrame" min="1" max="8" step="1" data-frame-setting="SamplesPerFrame" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtMinimumSamplesPerVideo"></label>
+                                <input is="emby-input" type="number" id="txtMinimumSamplesPerVideo" min="1" max="64" step="1" data-frame-setting="MinimumSamplesPerVideo" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtMaximumSamplesPerVideo"></label>
+                                <input is="emby-input" type="number" id="txtMaximumSamplesPerVideo" min="1" max="64" step="1" data-frame-setting="MaximumSamplesPerVideo" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtParallelExtractions"></label>
+                                <input is="emby-input" type="number" id="txtParallelExtractions" min="1" max="8" step="1" data-frame-setting="ParallelExtractions" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkReuseSamples" data-frame-setting="ReuseSamples" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkAvoidMediaSegments" data-frame-setting="AvoidMediaSegments" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="segmentTypes" class="stolon-indent">
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkAvoidIntros" data-frame-setting="AvoidIntros" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkAvoidOutros" data-frame-setting="AvoidOutros" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkAvoidRecaps" data-frame-setting="AvoidRecaps" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkAvoidPreviews" data-frame-setting="AvoidPreviews" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkAvoidCommercials" data-frame-setting="AvoidCommercials" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtBrightenFrame"></label>
+                                <input is="emby-input" type="number" id="txtBrightenFrame" min="0" max="100" data-frame-setting="BrightenFrame" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkLetterboxDetection" data-frame-setting="EnableLetterboxDetection" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="letterboxSettings" class="stolon-indent">
+                                <div class="inputContainer">
+                                    <label for="txtLetterboxBlack"></label>
+                                    <input is="emby-input" type="number" id="txtLetterboxBlack" min="0" max="255" data-frame-setting="LetterboxBlackThreshold" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtLetterboxConfidence"></label>
+                                    <input is="emby-input" type="number" id="txtLetterboxConfidence" min="50" max="100" step="1" data-frame-setting="LetterboxConfidence" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </form>
+
+            <!-- Fonts -->
+            <!-- Uploads fonts to the plugin's fonts folder and lists them. It has its own Upload bar, apart from the settings' Save under it. -->
+            <form id="BractFontsForm">
+                <div class="stolon-collapsible-section">
+                    <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="fontsContent" data-target="fontsContent">
+                        <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">font_download</span></span>
+                        <span class="stolon-collapsible-title" data-str="HeaderFonts">Fonts</span>
+                        <span class="stolon-collapsible-icon"></span>
+                    </button>
+                    <div id="fontsContent" class="stolon-collapsible-content stolon-collapsed stolon-flow">
+
+                        <div class="fieldDescription bract-section-note" data-str="HeaderFontsNote">The bundled fonts are always available, and uploaded .ttf and .otf fonts join them in every font list.</div>
+
+                        <div id="uploadedFontsHost"></div>
+                        <div id="fontPickerHost"></div>
+                        <div id="fontUploadBarHost"></div>
+
+                    </div>
+                </div>
+            </form>
+
+            <!-- The settings' Save, the last thing on the page -->
+            <div class="verticalSection verticalSection-extrabottompadding">
+                <div id="saveBarHost"></div>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="configurationpage?name=bract_stolon.css">
+    <link rel="stylesheet" href="configurationpage?name=bract_shared.css">
+</div>

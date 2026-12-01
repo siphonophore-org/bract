@@ -1,0 +1,18 @@
+<!-- bract_dashboard.html -->
+<!-- The Dashboard tool, one card for the libraries that draw with Bract and one for each thing it draws with. A card opens its tool. -->
+
+<div id="BractDashboardPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-controller="__plugin/bract_dashboard.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <div class="verticalSection verticalSection-extrabottompadding stolon-stack">
+                <div class="fieldDescription" data-str="HelpDashboard">Shows which libraries draw with Bract and what it draws with. Select a card to open it.</div>
+                <div id="dashboardStatus" class="stolon-status-text" role="status"></div>
+                <div id="dashboardCards"></div>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="configurationpage?name=bract_stolon.css">
+    <link rel="stylesheet" href="configurationpage?name=bract_shared.css">
+</div>

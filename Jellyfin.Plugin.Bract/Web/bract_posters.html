@@ -1,0 +1,508 @@
+<!-- bract_posters.html -->
+<!-- The Designs tool, which edits poster designs and previews them in every shape. -->
+
+<div id="BractPostersPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox"
+     data-controller="__plugin/bract_posters.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="BractPostersForm">
+                <div class="verticalSection verticalSection-extrabottompadding">
+
+                    <div class="fieldDescription" data-str="HelpDesignsIntro">Sets how each poster design draws its image. Profiles pick which design an item gets.</div>
+
+                    <!-- Config Selector -->
+                    <div class="stolon-selector">
+                        <select is="emby-select" id="selectPosterConfig" class="stolon-selector-dropdown" aria-label="Design" data-str-label="LabelDesign"></select>
+                        <div class="stolon-selector-actions">
+                            <button is="emby-button" type="button" id="btnNewConfig" class="raised stolon-button stolon-primary" title="New" data-str-title="New">
+                                <span class="material-icons" aria-hidden="true">add</span>
+                                <span data-str="New">New</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnRenameConfig" class="raised stolon-button stolon-secondary" title="Rename" data-str-title="ButtonRename">
+                                <span class="material-icons" aria-hidden="true">edit</span>
+                                <span data-str="ButtonRename">Rename</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnDeleteConfig" class="raised stolon-button stolon-destructive" title="Remove" data-str-title="ButtonRemove">
+                                <span class="material-icons" aria-hidden="true">delete</span>
+                                <span data-str="ButtonRemove">Remove</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnImportConfig" class="raised stolon-button stolon-secondary" title="Import" data-str-title="ButtonImport">
+                                <span class="material-icons" aria-hidden="true">upload</span>
+                                <span data-str="ButtonImport">Import</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnExportConfig" class="raised stolon-button stolon-secondary" title="Export" data-str-title="ButtonExport">
+                                <span class="material-icons" aria-hidden="true">download</span>
+                                <span data-str="ButtonExport">Export</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="designStatus" class="stolon-status-text" role="status"></div>
+
+                    <!-- Live preview -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">preview</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderLivePreview">Live preview</span>
+                        </div>
+                        <div class="stolon-collapsible-content">
+                            <div class="bract-preview">
+                                <div class="bract-preview-pair">
+                                    <div class="bract-preview-shape">
+                                        <div id="posterPreviewLandscape"></div>
+                                        <div class="fieldDescription" data-str="OptionLandscape">Landscape</div>
+                                    </div>
+                                    <div class="bract-preview-shape bract-portrait">
+                                        <div id="posterPreviewPortrait"></div>
+                                        <div class="fieldDescription" data-str="OptionPortrait">Portrait</div>
+                                    </div>
+                                    <div class="bract-preview-shape bract-square">
+                                        <div id="posterPreviewSquare"></div>
+                                        <div class="fieldDescription" data-str="OptionSquare">Square</div>
+                                    </div>
+                                </div>
+                                <div id="posterShapeNote" class="stolon-warn stolon-hidden" role="status"></div>
+                                <div class="inputContainer">
+                                    <label for="selectPreviewKind" data-str="LabelPreviewAs">Preview as</label>
+                                    <select is="emby-select" id="selectPreviewKind" data-options="PreviewKind"></select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Poster: always open, since the style picker drives everything below it -->
+                    <div class="stolon-collapsible-section stolon-fixed">
+                        <div class="stolon-collapsible-header">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">style</span></span>
+                            <span class="stolon-collapsible-title" data-str="Poster">Poster</span>
+                        </div>
+                        <div id="posterContent" class="stolon-collapsible-content">
+
+                            <div class="inputContainer">
+                                <label for="selectPosterStyle"></label>
+                                <select is="emby-select" id="selectPosterStyle" data-setting="PosterStyle" data-default="Standard"></select>
+                                <div id="posterStyleDescription" class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectTextPosition"></label>
+                                <select is="emby-select" id="selectTextPosition" data-setting="TextPosition" data-default="Auto"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectTextAlignment"></label>
+                                <select is="emby-select" id="selectTextAlignment" data-setting="TextAlignment" data-default="Auto"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="stolon-indent" data-style-group id="frameOptions">
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkLoneLineFollowsTitle" data-setting="LoneLineFollowsTitle" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="stolon-indent" data-style-group id="outlineOptions">
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkCutoutBorder" data-setting="CutoutBorder" />
+                                        <span class="checkboxLabel"></span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="stolon-indent" data-style-group id="cutoutOptions">
+                                <div class="inputContainer">
+                                    <label for="selectCutoutType"></label>
+                                    <select is="emby-select" id="selectCutoutType" data-setting="CutoutType" data-default="Code"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="stolon-indent" data-style-group id="logoOptions">
+                                <div class="inputContainer">
+                                    <label for="selectLogoAlignment"></label>
+                                    <select is="emby-select" id="selectLogoAlignment" data-setting="LogoAlignment" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectLogoPosition"></label>
+                                    <select is="emby-select" id="selectLogoPosition" data-setting="LogoPosition" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtLogoHeight"></label>
+                                    <input is="emby-input" type="number" id="txtLogoHeight" min="1.0" max="100.0" data-setting="LogoHeight" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Canvas -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="canvasContent" data-target="canvasContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">aspect_ratio</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderCanvas">Canvas</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="canvasContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div class="inputContainer">
+                                <label for="selectCanvasSource"></label>
+                                <select is="emby-select" id="selectCanvasSource" data-setting="CanvasSource" data-default="Extract"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="gridOptions" class="stolon-indent">
+                                <div class="inputContainer">
+                                    <label for="txtGridFrames"></label>
+                                    <input is="emby-input" type="number" id="txtGridFrames" min="2" max="16" step="1" data-setting="GridFrames" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtGridGap"></label>
+                                    <input is="emby-input" type="number" id="txtGridGap" min="0" max="25" step="0.5" data-setting="GridGap" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectPosterFill"></label>
+                                <select is="emby-select" id="selectPosterFill" data-setting="PosterFill" data-default="Original"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer" id="landscapeRatioField">
+                                <label for="txtPosterDimensionRatio"></label>
+                                <input is="emby-input" type="text" id="txtPosterDimensionRatio" placeholder="16:9" data-setting="PosterDimensionRatio" />
+                            </div>
+                            <div class="inputContainer">
+                                <label for="txtPortraitDimensionRatio"></label>
+                                <input is="emby-input" type="text" id="txtPortraitDimensionRatio" placeholder="2:3" data-setting="PortraitDimensionRatio" />
+                                <div id="ratioNote" class="fieldDescription" data-str="HelpAspectRatios">The shape each image is cropped to, such as 16:9 for landscape and 2:3 for portrait. Square is always 1:1.</div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtPosterSafeArea"></label>
+                                <input is="emby-input" type="number" id="txtPosterSafeArea" min="1.0" max="100.0" data-setting="PosterSafeArea" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtElementSpacing"></label>
+                                <input is="emby-input" type="number" id="txtElementSpacing" min="0" max="20" step="0.5" data-setting="ElementSpacing" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Overlay -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="overlayContent" data-target="overlayContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">layers</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderOverlay">Overlay</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="overlayContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkPaletteDerivedColors" data-setting="PaletteDerivedColors" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div class="bract-field">
+                                <label for="txtOverlayColor" data-str-opacity="LabelOverlayOpacity" data-str="LabelOverlayColor">Overlay color</label>
+                                <div data-color-field data-palette-aware>
+                                        <input type="hidden" id="txtOverlayColor" data-setting="OverlayColor" data-fallback="#66000000" />
+                                    </div>
+                                <div id="descOverlayColor" class="fieldDescription" data-str-opacity="HelpOverlayOpacity" data-str="HelpOverlayColor">ARGB hex color for the overlay.</div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectOverlayGradient"></label>
+                                <select is="emby-select" id="selectOverlayGradient" data-setting="OverlayGradient" data-default="None"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryOverlay" class="stolon-indent">
+                                <div class="bract-field">
+                                    <label for="txtOverlaySecondaryColor" data-str-opacity="LabelSecondaryOverlayOpacity" data-str="LabelSecondaryOverlayColor">Secondary overlay color</label>
+                                    <div data-color-field data-palette-aware>
+                                        <input type="hidden" id="txtOverlaySecondaryColor" data-setting="OverlaySecondaryColor" data-fallback="#66000000" />
+                                    </div>
+                                    <div id="descOverlaySecondaryColor" class="fieldDescription" data-str-opacity="HelpGradientEndOpacity" data-str="HelpGradientEndColor">ARGB hex color for the gradient end.</div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Static graphic -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="graphicContent" data-target="graphicContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">image</span></span>
+                            <span class="stolon-collapsible-title" data-str="HeaderStaticGraphic">Static graphic</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="graphicContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div class="inputContainer">
+                                <label for="txtGraphicPath"></label>
+                                <input is="emby-input" type="text" id="txtGraphicPath" placeholder="/path/to/graphic.png" data-setting="GraphicPath" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="graphicOptions" class="stolon-indent" data-style-group>
+                                <div class="inputContainer">
+                                    <label for="selectGraphicPosition"></label>
+                                    <select is="emby-select" id="selectGraphicPosition" data-setting="GraphicPosition" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectGraphicAlignment"></label>
+                                    <select is="emby-select" id="selectGraphicAlignment" data-setting="GraphicAlignment" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtGraphicSize"></label>
+                                    <input is="emby-input" type="number" id="txtGraphicSize" min="1.0" max="100.0" data-setting="GraphicSize" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Title -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="episodeTitleContent" data-target="episodeTitleContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">title</span></span>
+                            <span class="stolon-collapsible-title" data-str="LabelTitle">Title</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="episodeTitleContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div id="primaryStyleNote" class="fieldDescription bract-section-note"></div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription" id="showTitleRow">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkShowPrimary" data-setting="ShowPrimary" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="primaryOptions">
+                            <div class="inputContainer">
+                                <label for="selectLongTextHandling"></label>
+                                <select is="emby-select" id="selectLongTextHandling" data-setting="LongTextHandling" data-default="Ellipsis"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkPrimaryUseCustomFont" data-setting="PrimaryUseCustomFont" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="primaryFontPath" class="inputContainer">
+                                <label for="txtPrimaryFontPath"></label>
+                                <input is="emby-input" type="text" id="txtPrimaryFontPath" placeholder="/path/to/font.ttf" data-setting="PrimaryFontPath" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="primaryFontPicker">
+                                <div class="inputContainer">
+                                    <label for="selectPrimaryFontFamily"></label>
+                                    <select is="emby-select" id="selectPrimaryFontFamily" data-setting="PrimaryFontFamily" data-default="Montserrat">
+                                        <option value="Montserrat">Montserrat</option>
+                                        <option value="Arial">Arial</option>
+                                        <option value="Arial Black">Arial Black</option>
+                                        <option value="Book Antiqua">Book Antiqua</option>
+                                        <option value="Calibri">Calibri</option>
+                                        <option value="Cambria">Cambria</option>
+                                        <option value="Candara">Candara</option>
+                                        <option value="Century Gothic">Century Gothic</option>
+                                        <option value="Comic Sans MS">Comic Sans MS</option>
+                                        <option value="Consolas">Consolas</option>
+                                        <option value="Courier New">Courier New</option>
+                                        <option value="Didot">Didot</option>
+                                        <option value="Franklin Gothic Medium">Franklin Gothic Medium</option>
+                                        <option value="Futura">Futura</option>
+                                        <option value="Garamond">Garamond</option>
+                                        <option value="Georgia">Georgia</option>
+                                        <option value="Gill Sans">Gill Sans</option>
+                                        <option value="Helvetica">Helvetica</option>
+                                        <option value="Impact">Impact</option>
+                                        <option value="Lucida Console">Lucida Console</option>
+                                        <option value="Lucida Sans Unicode">Lucida Sans Unicode</option>
+                                        <option value="Monaco">Monaco</option>
+                                        <option value="Optima">Optima</option>
+                                        <option value="Palatino Linotype">Palatino Linotype</option>
+                                        <option value="Rockwell">Rockwell</option>
+                                        <option value="Segoe UI">Segoe UI</option>
+                                        <option value="Tahoma">Tahoma</option>
+                                        <option value="Times New Roman">Times New Roman</option>
+                                        <option value="Trebuchet MS">Trebuchet MS</option>
+                                        <option value="Verdana">Verdana</option>
+                                    </select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectPrimaryFontStyle"></label>
+                                    <select is="emby-select" id="selectPrimaryFontStyle" data-setting="PrimaryFontStyle" data-default="Bold"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtPrimaryFontSize"></label>
+                                <input is="emby-input" type="number" id="txtPrimaryFontSize" min="1.0" max="100.0" data-setting="PrimaryFontSize" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="bract-field">
+                                <label for="txtPrimaryFontColor"></label>
+                                <div data-color-field>
+                                        <input type="hidden" id="txtPrimaryFontColor" data-setting="PrimaryFontColor" data-fallback="#FFFFFFFF" />
+                                    </div>
+                                <div id="descPrimaryFontColor" class="fieldDescription" data-str="HelpTitleColor">ARGB hex color for the title text.</div>
+                            </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Subtitle -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="episodeInfoContent" data-target="episodeInfoContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">subtitles</span></span>
+                            <span class="stolon-collapsible-title" data-str="Subtitle">Subtitle</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="episodeInfoContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div id="secondaryStyleNote" class="fieldDescription bract-section-note"></div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription" id="showEpisodeRow">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkShowSecondary" data-setting="ShowSecondary" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryOptions">
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkHideRepeatedSubtitle" data-setting="HideRepeatedSubtitle" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectLongSubtitleHandling"></label>
+                                <select is="emby-select" id="selectLongSubtitleHandling" data-setting="LongSubtitleHandling" data-default="ShortCode"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkSecondaryUseCustomFont" data-setting="SecondaryUseCustomFont" />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryFontPath" class="inputContainer">
+                                <label for="txtSecondaryFontPath"></label>
+                                <input is="emby-input" type="text" id="txtSecondaryFontPath" placeholder="/path/to/font.ttf" data-setting="SecondaryFontPath" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryFontPicker">
+                                <div class="inputContainer">
+                                    <label for="selectSecondaryFontFamily"></label>
+                                    <select is="emby-select" id="selectSecondaryFontFamily" data-setting="SecondaryFontFamily" data-default="Montserrat">
+                                        <option value="Montserrat">Montserrat</option>
+                                        <option value="Arial">Arial</option>
+                                        <option value="Arial Black">Arial Black</option>
+                                        <option value="Book Antiqua">Book Antiqua</option>
+                                        <option value="Calibri">Calibri</option>
+                                        <option value="Cambria">Cambria</option>
+                                        <option value="Candara">Candara</option>
+                                        <option value="Century Gothic">Century Gothic</option>
+                                        <option value="Comic Sans MS">Comic Sans MS</option>
+                                        <option value="Consolas">Consolas</option>
+                                        <option value="Courier New">Courier New</option>
+                                        <option value="Didot">Didot</option>
+                                        <option value="Franklin Gothic Medium">Franklin Gothic Medium</option>
+                                        <option value="Futura">Futura</option>
+                                        <option value="Garamond">Garamond</option>
+                                        <option value="Georgia">Georgia</option>
+                                        <option value="Gill Sans">Gill Sans</option>
+                                        <option value="Helvetica">Helvetica</option>
+                                        <option value="Impact">Impact</option>
+                                        <option value="Lucida Console">Lucida Console</option>
+                                        <option value="Lucida Sans Unicode">Lucida Sans Unicode</option>
+                                        <option value="Monaco">Monaco</option>
+                                        <option value="Optima">Optima</option>
+                                        <option value="Palatino Linotype">Palatino Linotype</option>
+                                        <option value="Rockwell">Rockwell</option>
+                                        <option value="Segoe UI">Segoe UI</option>
+                                        <option value="Tahoma">Tahoma</option>
+                                        <option value="Times New Roman">Times New Roman</option>
+                                        <option value="Trebuchet MS">Trebuchet MS</option>
+                                        <option value="Verdana">Verdana</option>
+                                    </select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectSecondaryFontStyle"></label>
+                                    <select is="emby-select" id="selectSecondaryFontStyle" data-setting="SecondaryFontStyle" data-default="Bold"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="txtSecondaryFontSize"></label>
+                                <input is="emby-input" type="number" id="txtSecondaryFontSize" min="1.0" max="100.0" data-setting="SecondaryFontSize" data-type="number" />
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="bract-field">
+                                <label for="txtSecondaryFontColor"></label>
+                                <div data-color-field>
+                                        <input type="hidden" id="txtSecondaryFontColor" data-setting="SecondaryFontColor" data-fallback="#FFFFFFFF" />
+                                    </div>
+                                <div id="descSecondaryFontColor" class="fieldDescription" data-str="HelpSubtitleColor">ARGB hex color for the subtitle.</div>
+                            </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div id="saveBarHost"></div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="configurationpage?name=bract_stolon.css">
+    <link rel="stylesheet" href="configurationpage?name=bract_shared.css">
+</div>

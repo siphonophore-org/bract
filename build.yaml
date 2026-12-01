@@ -1,0 +1,23 @@
+---
+name: "Bract"
+guid: "b6b83f06-4eb5-406f-ad05-492abd7deb6e"
+imageUrl: "https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/catalog.svg"
+version: "12.4.0.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Draws artwork for your library from your own video."
+description: >
+  Bract draws posters, thumbs, backdrops and text logos from frames of your own video, through designs you control. Profiles pick which images each kind of item gets.
+category: "MoviesAndShows"
+owner: "siphonophore"
+artifacts:
+- "Jellyfin.Plugin.Bract.dll"
+changelog:
+  added:
+  - "Bract, the Siphonophore plugin that carries Artwork Generator forward"
+  - "A Dashboard that shows which libraries draw with Bract, and the designs, logo designs, profiles and fonts it draws with"
+  - "A Square shape beside Portrait and Landscape, always 1 to 1, with its own frame in Live preview"
+  changed:
+  - "Every tool sits in one page with a sidebar"
+  developer:
+  - "Built on Stolon"

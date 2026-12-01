@@ -1,0 +1,107 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Jellyfin.Plugin.Bract</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>enable</Nullable>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <CodeAnalysisRuleSet>../jellyfin.ruleset</CodeAnalysisRuleSet>
+    <NoWarn>NU1605</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Controller" Version="12.4.0">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Jellyfin.Model" Version="12.4.0">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Siphonophore.Stolon" Version="12.4.32" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jellyfin.Plugin.Bract.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\*" />
+    <EmbeddedResource Include="Assets\Demo\*" />
+    <EmbeddedResource Include="Assets\Fonts\**\*" />
+  </ItemGroup>
+
+  <!-- The pages' strings. Stolon builds in Localization/*.json and these Jellyfin strings, in every language Jellyfin has. -->
+  <ItemGroup>
+    <JellyfinString Include="Anime" />
+    <JellyfinString Include="AspectRatio" />
+    <JellyfinString Include="Author" />
+    <JellyfinString Include="Backdrop" />
+    <JellyfinString Include="Backdrops" />
+    <JellyfinString Include="Bold" />
+    <JellyfinString Include="ButtonArrowLeft" />
+    <JellyfinString Include="ButtonArrowRight" />
+    <JellyfinString Include="ButtonRemove" />
+    <JellyfinString Include="ButtonRename" />
+    <JellyfinString Include="Collections" />
+    <JellyfinString Include="Delete" />
+    <JellyfinString Include="DeleteName" />
+    <JellyfinString Include="DropShadow" />
+    <JellyfinString Include="Episode" />
+    <JellyfinString Include="Episodes" />
+    <JellyfinString Include="Folders" />
+    <JellyfinString Include="General" />
+    <JellyfinString Include="HeaderError" />
+    <JellyfinString Include="HeaderLibraries" />
+    <JellyfinString Include="HeaderSeasons" />
+    <JellyfinString Include="HeaderVideos" />
+    <JellyfinString Include="Images" />
+    <JellyfinString Include="LabelBundled" />
+    <JellyfinString Include="LabelCollection" />
+    <JellyfinString Include="LabelFolder" />
+    <JellyfinString Include="LabelFont" />
+    <JellyfinString Include="LabelOriginalTitle" />
+    <JellyfinString Include="LabelSize" />
+    <JellyfinString Include="LabelSortTitle" />
+    <JellyfinString Include="LabelTextColor" />
+    <JellyfinString Include="LabelTitle" />
+    <JellyfinString Include="LabelType" />
+    <JellyfinString Include="LabelTypeText" />
+    <JellyfinString Include="Logo" />
+    <JellyfinString Include="Movie" />
+    <JellyfinString Include="Movies" />
+    <JellyfinString Include="MusicVideo" />
+    <JellyfinString Include="Name" />
+    <JellyfinString Include="New" />
+    <JellyfinString Include="None" />
+    <JellyfinString Include="Normal" />
+    <JellyfinString Include="Off" />
+    <JellyfinString Include="OptionRandom" />
+    <JellyfinString Include="Original" />
+    <JellyfinString Include="Poster" />
+    <JellyfinString Include="Primary" />
+    <JellyfinString Include="Profile" />
+    <JellyfinString Include="Season" />
+    <JellyfinString Include="Series" />
+    <JellyfinString Include="Settings" />
+    <JellyfinString Include="SettingsSaved" />
+    <JellyfinString Include="Subtitle" />
+    <JellyfinString Include="TabDashboard" />
+    <JellyfinString Include="TabServer" />
+    <JellyfinString Include="Thumb" />
+    <JellyfinString Include="Upload" />
+    <JellyfinString Include="Video" />
+    <JellyfinString Include="ViewLeftToRight" Case="sentence" />
+    <JellyfinTextMatch Include="StyleSplit" />
+  </ItemGroup>
+
+</Project>
