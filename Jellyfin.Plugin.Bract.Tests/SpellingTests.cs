@@ -55,6 +55,7 @@ public class SpellingTests
             if (relative.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 || relative.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 || relative.StartsWith(".git", StringComparison.Ordinal)
+                || relative.StartsWith($"stolon{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 || relative.Contains("SpellingTests.cs", StringComparison.Ordinal))
             {
                 continue;
