@@ -98,4 +98,11 @@ if (want('Fonts')) {
   await shot(p, 'Fonts.png', '#BractFontsForm', '#fontUploadBarHost');
   await p.close();
 }
+if (want('Import')) {
+  const p = await open('bract_settings');
+  await expand(p, 'importContent');
+  await settle(p, 800);
+  await shot(p, 'Import.png', '.stolon-collapsible-header[data-target="importContent"]', '#btnImportExport');
+  await p.close();
+}
 await b.close();

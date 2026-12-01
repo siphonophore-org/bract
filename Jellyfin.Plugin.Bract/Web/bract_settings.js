@@ -1,5 +1,5 @@
 // bract_settings.js
-// The Settings tool, which holds the plugin wide options, frame extraction, and the uploaded fonts.
+// The Settings tool, which holds the plugin wide options, frame extraction, the uploaded fonts, and the import of an Artwork Generator export.
 
 import {
     confirmDialog,
@@ -10,6 +10,7 @@ import {
     createRecordList,
     disableHiddenFields,
     initCollapsibles,
+    pickJsonFile,
     t,
     withLanguage
 } from './configurationpage?name=bract_shared.js';
@@ -17,6 +18,29 @@ import {
 // The page's entry point, which builds the page once the strings have loaded.
 export default function (view) {
     startBractPage(view, build);
+}
+
+// EXPORT_FORMAT
+// The name an Artwork Generator export carries, and the newest version of it this release reads.
+var EXPORT_FORMAT = 'BractExport';
+var EXPORT_VERSION = 1;
+
+// exportProblem
+// Checks a picked file is an Artwork Generator export this release can read.
+//
+// Inputs
+// file [object]: The parsed file.
+//
+// Output
+// [string|null]: The key of the sentence that says what is wrong, or null when the file is fine.
+export function exportProblem(file) {
+    if (!file || file.format !== EXPORT_FORMAT) return 'ErrorImportNotExport';
+    if (!(file.formatVersion >= 1)) return 'ErrorImportNotExport';
+    if (file.formatVersion > EXPORT_VERSION) return 'ErrorImportNewer';
+    var config = file.configuration;
+    if (!config || !Array.isArray(config.PosterConfigurations) || !config.PosterConfigurations.length) return 'ErrorImportNotExport';
+    if (!Array.isArray(file.logos) || !file.logos.length) return 'ErrorImportNotExport';
+    return null;
 }
 
 // build
@@ -368,9 +392,46 @@ function build(view) {
         });
     }
 
+    // importExport
+    // Asks for an Artwork Generator export, and after a question replaces the settings, designs, logo designs, and profiles here with it. The server checks the configuration before it is kept, so one it refuses changes nothing.
+    function importExport() {
+        pickJsonFile().then(function (file) {
+            if (!file) return null;
+
+            var problem = exportProblem(file);
+            if (problem) {
+                shared.setStatus('importStatus', t.tr(problem), true);
+                return null;
+            }
+
+            var designs = file.configuration.PosterConfigurations.length;
+            var profiles = (file.configuration.Profiles || []).length;
+            var message = t.format('ConfirmImportExport', designs, file.logos.length, profiles);
+            return confirmDialog(message, { title: t.tr('ButtonImport'), confirmText: t.tr('ButtonImport'), destructive: true }).then(function (confirmed) {
+                if (!confirmed) return null;
+
+                return shared.saveConfig(file.configuration).then(function () {
+                    return ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('Bract/Logos'),
+                        data: JSON.stringify(file.logos),
+                        contentType: 'application/json'
+                    });
+                }).then(function () {
+                    shared.setStatus('importStatus', t.format('ToastExportImported', designs, file.logos.length, profiles));
+                    return loadConfig();
+                });
+            });
+        }).catch(function (error) {
+            console.error('Import error:', error);
+            shared.setStatus('importStatus', t.tr('ErrorImportExport'), true);
+        });
+    }
+
     function bindPage() {
         initCollapsibles(view);
         bindFonts();
+        view.querySelector('#btnImportExport').addEventListener('click', importExport);
         saveBar = createBractSaveBar(view.querySelector('#BractSettingsForm'), view.querySelector('#saveBarHost'), tracker, {
             save: savePluginSettings,
             savedText: t.tr('SettingsSaved'),

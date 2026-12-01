@@ -1,5 +1,5 @@
 <!-- bract_settings.html -->
-<!-- The Settings tool, with the plugin wide options, frame extraction, and the uploaded fonts. -->
+<!-- The Settings tool, with the plugin wide options, frame extraction, the uploaded fonts, and the import of an Artwork Generator export. -->
 
 <div id="BractSettingsPage" data-role="page" class="page type-interior pluginConfigurationPage"
      data-require="emby-input,emby-button,emby-select,emby-checkbox"
@@ -200,6 +200,26 @@
                     </div>
                 </div>
             </form>
+
+            <!-- Import -->
+            <!-- Takes an export from Artwork Generator and replaces the settings, designs, logo designs, and profiles here with it. -->
+            <div class="stolon-collapsible-section">
+                <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="importContent" data-target="importContent">
+                    <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">move_to_inbox</span></span>
+                    <span class="stolon-collapsible-title" data-str="ButtonImport">Import</span>
+                    <span class="stolon-collapsible-icon"></span>
+                </button>
+                <div id="importContent" class="stolon-collapsible-content stolon-collapsed stolon-flow">
+                    <div class="fieldDescription" data-str="HelpImportExport">Replaces the settings, designs, logo designs, and profiles here with those in an Artwork Generator export. Upload its fonts again under Fonts.</div>
+                    <div id="importStatus" class="stolon-status-text" role="status"></div>
+                    <div class="stolon-button-row">
+                        <button is="emby-button" type="button" id="btnImportExport" class="raised stolon-button stolon-secondary stolon-fill">
+                            <span class="material-icons" aria-hidden="true">upload</span>
+                            <span data-str="ButtonChooseFile">Choose a file</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <!-- The settings' Save, the last thing on the page -->
             <div class="verticalSection verticalSection-extrabottompadding">

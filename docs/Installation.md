@@ -32,6 +32,10 @@ Open **Bract** from the dashboard menu, or go to **Dashboard > Plugins > Bract**
 
 Bract draws only for libraries that ask it to. In each library's settings, turn on **Bract** under **Image Fetchers** for the item types it should draw. The **Dashboard** tool's **Libraries** card counts the libraries that have it on.
 
+## Coming From Artwork Generator
+
+Bract carries Artwork Generator forward as its own plugin, so it starts with its own settings. [Import](SETTINGS.md#import) brings the settings, designs, logo designs, and profiles across in one file. Both plugins can stay installed while Bract is set up.
+
 ## Set a Published Server URI
 
 Recommended if you pick artwork by hand in the **Edit Images** dialog.

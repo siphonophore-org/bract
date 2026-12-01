@@ -83,6 +83,20 @@ The **Font** lists on **Designs** and **Logos** group the families under **Uploa
 !!! info "Font licenses"
     The bundled fonts come from the [Google Fonts repository](https://github.com/google/fonts) and are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). Each family's license ships with its files in the plugin.
 
+### Import
+
+Brings in everything from Artwork Generator, the plugin Bract carries forward. **Import** sits below **Fonts**.
+
+![Import](screenshots/Import.png)
+
+1. In Artwork Generator 12.4.9.0 or later, open **Settings > Move to Bract** and select **Export for Bract**. The browser saves `artwork-generator-for-bract.json`.
+2. In Bract, open **Settings > Import**, select **Choose a file**, and pick the export.
+3. Confirm. Bract replaces its settings, frame extraction, designs, logo designs, and profiles with the ones in the file, and keeps each profile's assigned items.
+4. Upload any uploaded fonts again under **Fonts**. Fonts are files of their own and are not in the export.
+5. In each library's settings, tick **Bract** under **Image Fetchers**.
+
+A file that is not an export is refused and nothing changes. So is a configuration the server cannot load.
+
 ## Profiles
 
 The Profiles tool, showing a profile with two series assigned and the **Primary** images grid.

@@ -17,7 +17,9 @@ changelog:
   - "Bract, the Siphonophore plugin that carries Artwork Generator forward"
   - "A Dashboard that shows which libraries draw with Bract, and the designs, logo designs, profiles and fonts it draws with"
   - "A Square shape beside Portrait and Landscape, always 1 to 1, with its own frame in Live preview"
+  - "Import in Settings takes an Artwork Generator export and brings its settings, designs, logo designs and profiles across"
   changed:
   - "Every tool sits in one page with a sidebar"
   developer:
   - "Built on Stolon"
+  - "The Render Demo Images workflow renders docs/examples and commits the images that changed to unstable"
