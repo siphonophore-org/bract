@@ -5,7 +5,7 @@ imageUrl: "https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/
 version: "12.4.0.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
-overview: "Draws artwork for your library from your own video."
+overview: "Generates custom artwork for videos and folders in your Jellyfin library."
 description: >
   Bract draws posters, thumbs, backdrops and text logos from frames of your own video, through designs you control. Profiles pick which images each kind of item gets.
 category: "MoviesAndShows"

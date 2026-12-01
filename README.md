@@ -1,6 +1,6 @@
 <img src="https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/banner.svg" alt="Bract: Part of the Siphonophore project" width="100%">
 
-A Jellyfin plugin that draws artwork for your library from your own video. It makes posters, thumbs, backdrops, and text logos for series, seasons, episodes, films, standalone videos, collections, and folders, from frames it picks and through designs you control.
+A Jellyfin plugin that generates custom artwork for videos and folders in your Jellyfin library. It makes posters, thumbs, backdrops, and text logos for series, seasons, episodes, films, standalone videos, collections, and folders, from frames it picks and through designs you control.
 
 ## What It Does
 

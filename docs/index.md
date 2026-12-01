@@ -2,7 +2,7 @@
 
 ![Bract](https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/banner.svg)
 
-Bract is a Jellyfin plugin that draws artwork for your library from your own video. It generates artwork for TV shows, films, standalone videos, collections, and folders using smart frame analysis, black frame detection, letterbox detection, and configurable styling. It makes episode posters, portrait series, season, and movie posters, thumbs, backdrops, and text logos, filling in missing or generic artwork with clean, consistent visuals.
+Bract is a Jellyfin plugin that generates custom artwork for videos and folders in your Jellyfin library. It draws TV shows, films, standalone videos, collections, and folders using smart frame analysis, black frame detection, letterbox detection, and configurable styling. It makes episode posters, portrait series, season, and movie posters, thumbs, backdrops, and text logos, filling in missing or generic artwork with clean, consistent visuals.
 
 ## How It Works
 

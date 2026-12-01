@@ -1,5 +1,5 @@
 site_name: Bract
-site_description: A Jellyfin plugin that draws artwork for your library from your own video.
+site_description: A Jellyfin plugin that generates custom artwork for videos and folders in your Jellyfin library.
 site_url: https://bract.siphonophore.org/
 repo_url: https://github.com/siphonophore-org/bract
 repo_name: siphonophore-org/bract
