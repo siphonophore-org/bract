@@ -20,6 +20,8 @@ changelog:
   - "Import in Settings takes an Artwork Generator export and brings its settings, designs, logo designs and profiles across"
   changed:
   - "Every tool sits in one page with a sidebar"
+  - "Edit Images shows a small copy of each choice on its tile, so the dialog loads faster"
+  - "Live preview, grid designs and library scans use less time and memory"
   developer:
   - "Built on Stolon"
   - "The Render Demo Images workflow renders docs/examples and commits the images that changed to unstable"
