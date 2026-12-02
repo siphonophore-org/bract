@@ -31,7 +31,7 @@ namespace Jellyfin.Plugin.Bract.Models
 
         // The videos frames can be taken from, found at most once per subject. A season or series
         // finds them while it is built, for its first episode; anything else only when a render
-        // first has to extract.
+        // first has to extract. A parent's are shared between subjects built moments apart.
         private IReadOnlyList<Video>? _playableSources;
 
         public ArtworkSubject()

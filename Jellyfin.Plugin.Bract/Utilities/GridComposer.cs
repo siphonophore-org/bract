@@ -29,12 +29,12 @@ public static class GridComposer
             return grid;
         }
 
-        var columns = (int)Math.Ceiling(Math.Sqrt(frames.Count));
-        var rows = (int)Math.Ceiling(frames.Count / (double)columns);
+        var columns = Columns(frames.Count);
         gap = Math.Clamp(gap, 0, Math.Min(width, height) / 4f);
 
-        var cellWidth = (width - (gap * (columns - 1))) / columns;
-        var cellHeight = (height - (gap * (rows - 1))) / rows;
+        var cell = CellSize(frames.Count, width, height, gap);
+        var cellWidth = cell.Width;
+        var cellHeight = cell.Height;
 
         using var paint = new SKPaint { IsAntialias = true };
 
@@ -47,17 +47,41 @@ public static class GridComposer
             var inRow = Math.Min(columns, frames.Count - (row * columns));
             var indent = (columns - inRow) * (cellWidth + gap) / 2f;
 
-            var cell = SKRect.Create(
+            var box = SKRect.Create(
                 indent + (column * (cellWidth + gap)),
                 row * (cellHeight + gap),
                 cellWidth,
                 cellHeight);
 
-            PaintFactory.DrawBitmapCover(canvas, frames[i], cell, paint);
+            PaintFactory.DrawBitmapCover(canvas, frames[i], box, paint);
         }
 
         return grid;
     }
+
+    /// <summary>
+    /// The size of one cell in a grid of this many frames, so a frame can be decoded no larger
+    /// than the cell it will fill.
+    /// </summary>
+    public static SKSize CellSize(int count, int width, int height, float gap)
+    {
+        if (count <= 0)
+        {
+            return new SKSize(width, height);
+        }
+
+        var columns = Columns(count);
+        var rows = (int)Math.Ceiling(count / (double)columns);
+        gap = Math.Clamp(gap, 0, Math.Min(width, height) / 4f);
+
+        return new SKSize(
+            (width - (gap * (columns - 1))) / columns,
+            (height - (gap * (rows - 1))) / rows);
+    }
+
+    // Columns
+    // As square a grid as the number of frames allows.
+    private static int Columns(int count) => (int)Math.Ceiling(Math.Sqrt(count));
 
     /// <summary>
     /// How many frames a grid of this many cells should ask for, bounded so a design cannot ask for

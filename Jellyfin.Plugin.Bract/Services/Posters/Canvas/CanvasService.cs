@@ -40,35 +40,41 @@ namespace Jellyfin.Plugin.Bract.Services
         }
 
         /// <summary>
-        /// Produces up to <paramref name="count"/> poster canvases, starting at rank
-        /// <paramref name="rankOffset"/> of the item's frame pool. The settings must already be
-        /// adjusted for <paramref name="shape"/>. Only extracted frames can produce more than one.
-        /// When nothing can be extracted, the series backdrop and then a blank canvas stand in, so
-        /// a series or season without local episodes still gets artwork. A collection, folder, or
-        /// library gets nothing instead, so one holding no video keeps the artwork Jellyfin gives it.
-        /// The caller owns the bitmaps.
+        /// Draws up to <paramref name="count"/> poster canvases, starting at rank
+        /// <paramref name="rankOffset"/> of the item's frame pool, handing each to
+        /// <paramref name="visit"/> in turn. The settings must already be adjusted for
+        /// <paramref name="shape"/>. Only extracted frames can produce more than one. When nothing
+        /// can be extracted, the series backdrop and then a blank canvas stand in, so a series or
+        /// season without local episodes still gets artwork. A collection, folder, or library gets
+        /// nothing instead, so one holding no video keeps the artwork Jellyfin gives it.
         /// </summary>
-        public async Task<IReadOnlyList<SKBitmap>> GenerateCanvasesAsync(
+        /// <remarks>
+        /// One canvas is held at a time: each is decoded, visited, and released before the next. A
+        /// decoded 4K frame is over thirty megabytes, so holding every choice the picker asked for
+        /// at once cost hundreds. The visitor must not keep the bitmap.
+        /// </remarks>
+        public async Task VisitCanvasesAsync(
             BaseItem item,
             ArtworkSubject subject,
             PosterSettings settings,
             ArtworkShape shape,
             int rankOffset,
             int count,
+            Action<SKBitmap> visit,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(item);
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(visit);
 
             try
             {
                 if (settings.CanvasSource == CanvasSource.Grid)
                 {
-                    var grids = await GridCanvasesAsync(item, subject, settings, rankOffset, count, cancellationToken).ConfigureAwait(false);
-                    if (grids.Count > 0)
+                    if (await VisitGridsAsync(item, subject, settings, rankOffset, count, visit, cancellationToken).ConfigureAwait(false) > 0)
                     {
-                        return grids;
+                        return;
                     }
 
                     _logger.LogDebug("No frames could be extracted for {Name}; falling back to the series backdrop", item.Name);
@@ -76,10 +82,9 @@ namespace Jellyfin.Plugin.Bract.Services
 
                 if (settings.CanvasSource == CanvasSource.Extract)
                 {
-                    var extracted = await ExtractCanvasesAsync(item, subject, settings, rankOffset, count, cancellationToken).ConfigureAwait(false);
-                    if (extracted.Count > 0)
+                    if (await VisitFramesAsync(item, subject, settings, rankOffset, count, visit, cancellationToken).ConfigureAwait(false) > 0)
                     {
-                        return extracted;
+                        return;
                     }
 
                     _logger.LogDebug("No frames could be extracted for {Name}; falling back to the series backdrop", item.Name);
@@ -88,19 +93,21 @@ namespace Jellyfin.Plugin.Bract.Services
                 if (subject.Kind.IsGroup())
                 {
                     _logger.LogDebug("No frames could be extracted for {Name}; a collection or folder is left with the artwork it has", item.Name);
-                    return Array.Empty<SKBitmap>();
+                    return;
                 }
 
                 if (settings.CanvasSource != CanvasSource.None)
                 {
-                    var backdrop = LoadSeriesBackdropCanvas(subject.VideoMetadata, settings);
+                    using var backdrop = LoadSeriesBackdropCanvas(subject.VideoMetadata, settings);
                     if (backdrop != null)
                     {
-                        return new[] { backdrop };
+                        visit(backdrop);
+                        return;
                     }
                 }
 
-                return new[] { CreateFallbackCanvas(subject.VideoMetadata, shape) };
+                using var blank = CreateFallbackCanvas(subject.VideoMetadata, shape);
+                visit(blank);
             }
             catch (OperationCanceledException)
             {
@@ -109,7 +116,6 @@ namespace Jellyfin.Plugin.Bract.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error generating canvas for {Name}", item.Name);
-                return Array.Empty<SKBitmap>();
             }
         }
 
@@ -128,21 +134,24 @@ namespace Jellyfin.Plugin.Bract.Services
         }
 
         /// <summary>
-        /// Produces up to <paramref name="count"/> backdrop bitmaps from the item's frame pool: the
-        /// frame cropped to the backdrop ratio with no design applied. Returns nothing when the item
-        /// has no extractable video.
+        /// Draws up to <paramref name="count"/> backdrop bitmaps from the item's frame pool, handing
+        /// each to <paramref name="visit"/> in turn: the frame cropped to the backdrop ratio with no
+        /// design applied. Visits nothing when the item has no extractable video. One bitmap is held
+        /// at a time, and the visitor must not keep it.
         /// </summary>
-        public async Task<IReadOnlyList<SKBitmap>> GenerateBackdropCanvasesAsync(
+        public async Task VisitBackdropCanvasesAsync(
             BaseItem item,
             ArtworkSubject subject,
             BackdropSettings backdrop,
             int rankOffset,
             int count,
+            Action<SKBitmap> visit,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(item);
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(backdrop);
+            ArgumentNullException.ThrowIfNull(visit);
 
             // A backdrop is a frame with no design on it, so the only thing it needs beyond the
             // server's extraction settings is the shape it is cropped to.
@@ -157,7 +166,7 @@ namespace Jellyfin.Plugin.Bract.Services
 
             try
             {
-                return await ExtractCanvasesAsync(item, subject, settings, rankOffset, count, cancellationToken).ConfigureAwait(false);
+                await VisitFramesAsync(item, subject, settings, rankOffset, count, visit, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -166,18 +175,20 @@ namespace Jellyfin.Plugin.Bract.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error generating backdrop for {Name}", item.Name);
-                return Array.Empty<SKBitmap>();
             }
         }
 
-        // ExtractCanvasesAsync
-        // Leases the item's frame pool and turns the requested ranks into prepared canvases.
-        private async Task<IReadOnlyList<SKBitmap>> ExtractCanvasesAsync(
+        // VisitFramesAsync
+        // Leases the item's frame pool and turns the requested ranks into prepared canvases, one at
+        // a time. Returns how many were visited. The lease is held until the last one is done, so
+        // the pool's files cannot be discarded part way through.
+        private async Task<int> VisitFramesAsync(
             BaseItem item,
             ArtworkSubject subject,
             PosterSettings settings,
             int rankOffset,
             int count,
+            Action<SKBitmap> visit,
             CancellationToken cancellationToken)
         {
             var key = FramePoolService.KeyFor(item.Id, settings.ExtractWindowStart, settings.ExtractWindowEnd);
@@ -192,61 +203,54 @@ namespace Jellyfin.Plugin.Bract.Services
 
             if (lease.Paths.Count == 0)
             {
-                return Array.Empty<SKBitmap>();
+                return 0;
             }
 
-            var canvases = new List<SKBitmap>(count);
+            var visited = 0;
             var used = new HashSet<int>();
 
-            try
+            for (int i = 0; i < count; i++)
             {
-                for (int i = 0; i < count; i++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
 
-                    // A pool smaller than the request wraps around rather than failing, but a
-                    // single request never returns the same frame twice.
-                    var index = (rankOffset + i) % lease.Paths.Count;
-                    if (!used.Add(index))
-                    {
-                        break;
-                    }
-
-                    var canvas = PrepareFrame(lease.Paths[index], settings);
-                    if (canvas != null)
-                    {
-                        canvases.Add(canvas);
-                    }
-                }
-            }
-            catch
-            {
-                foreach (var canvas in canvases)
+                // A pool smaller than the request wraps around rather than failing, but a
+                // single request never returns the same frame twice.
+                var index = (rankOffset + i) % lease.Paths.Count;
+                if (!used.Add(index))
                 {
-                    canvas.Dispose();
+                    break;
                 }
 
-                throw;
+                using var canvas = PrepareFrame(lease.Paths[index], settings);
+                if (canvas == null)
+                {
+                    continue;
+                }
+
+                if (visited == 0)
+                {
+                    subject.VideoMetadata.VideoWidth = canvas.Width;
+                    subject.VideoMetadata.VideoHeight = canvas.Height;
+                }
+
+                visit(canvas);
+                visited++;
             }
 
-            if (canvases.Count > 0)
-            {
-                subject.VideoMetadata.VideoWidth = canvases[0].Width;
-                subject.VideoMetadata.VideoHeight = canvases[0].Height;
-            }
-
-            return canvases;
+            return visited;
         }
 
-        // GridCanvasesAsync
+        // VisitGridsAsync
         // One canvas per requested candidate, each a grid of frames rather than a single one. The
         // pool is asked for enough frames to fill every grid, so no two candidates are the same.
-        private async Task<IReadOnlyList<SKBitmap>> GridCanvasesAsync(
+        // Returns how many were visited.
+        private async Task<int> VisitGridsAsync(
             BaseItem item,
             ArtworkSubject subject,
             PosterSettings settings,
             int rankOffset,
             int count,
+            Action<SKBitmap> visit,
             CancellationToken cancellationToken)
         {
             var cells = GridComposer.Clamp(settings.GridFrames);
@@ -262,63 +266,63 @@ namespace Jellyfin.Plugin.Bract.Services
 
             if (lease.Paths.Count == 0)
             {
-                return Array.Empty<SKBitmap>();
+                return 0;
             }
 
-            var canvases = new List<SKBitmap>(count);
-
-            try
+            var visited = 0;
+            for (var candidate = 0; candidate < count; candidate++)
             {
-                for (var candidate = 0; candidate < count; candidate++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
 
-                    var grid = ComposeGrid(lease.Paths, (rankOffset + candidate) * cells, cells, settings);
-                    if (grid != null)
-                    {
-                        canvases.Add(grid);
-                    }
-                }
-            }
-            catch
-            {
-                foreach (var canvas in canvases)
+                using var grid = ComposeGrid(lease.Paths, (rankOffset + candidate) * cells, cells, settings);
+                if (grid == null)
                 {
-                    canvas.Dispose();
+                    continue;
                 }
 
-                throw;
+                visit(grid);
+                visited++;
             }
 
-            return canvases;
+            return visited;
         }
 
         // ComposeGrid
         // The first frame is prepared the usual way to settle the canvas size, and every frame is
         // then tiled into it. A pool smaller than the grid wraps around rather than leaving holes.
+        // Each frame is decoded only as large as the cell it fills, since a cell is a fraction of
+        // the canvas and a whole 4K frame per cell is mostly thrown away.
         private SKBitmap? ComposeGrid(IReadOnlyList<string> paths, int offset, int cells, PosterSettings settings)
         {
-            using var shaped = PrepareFrame(paths[offset % paths.Count], settings);
-            if (shaped == null)
+            int width;
+            int height;
+            using (var shaped = PrepareFrame(paths[offset % paths.Count], settings))
             {
-                return null;
+                if (shaped == null)
+                {
+                    return null;
+                }
+
+                width = shaped.Width;
+                height = shaped.Height;
             }
 
+            var gap = Math.Min(width, height) * (Math.Clamp(settings.GridGap, 0f, 25f) / 100f);
+            var cell = GridComposer.CellSize(cells, width, height, gap);
             var frames = new List<SKBitmap>(cells);
 
             try
             {
                 for (var i = 0; i < cells; i++)
                 {
-                    var frame = SKBitmap.Decode(paths[(offset + i) % paths.Count]);
+                    var frame = FrameDecoder.DecodeToCover(paths[(offset + i) % paths.Count], cell.Width, cell.Height);
                     if (frame != null)
                     {
                         frames.Add(frame);
                     }
                 }
 
-                var gap = Math.Min(shaped.Width, shaped.Height) * (Math.Clamp(settings.GridGap, 0f, 25f) / 100f);
-                return GridComposer.Compose(frames, shaped.Width, shaped.Height, gap);
+                return GridComposer.Compose(frames, width, height, gap);
             }
             finally
             {

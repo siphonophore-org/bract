@@ -204,4 +204,28 @@ public class FrameQualityTests
         Assert.Equal(expected, Kept(attempts.Reverse()));
         Assert.Equal(expected, Kept(attempts.OrderBy(c => c.Path.GetHashCode(StringComparison.Ordinal))));
     }
+
+    /// <summary>
+    /// The bars are found from the pixels where they lie, whichever of the two byte orders the
+    /// frame was decoded to, and one pixel at a time for any other.
+    /// </summary>
+    [Theory]
+    [InlineData(SKColorType.Rgba8888)]
+    [InlineData(SKColorType.Bgra8888)]
+    [InlineData(SKColorType.Rgb565)]
+    public void LetterboxBarsAreLeftOutWhateverTheByteOrder(SKColorType colorType)
+    {
+        using var frame = new SKBitmap(640, 360, colorType, SKAlphaType.Opaque);
+        using (var canvas = new SKCanvas(frame))
+        {
+            canvas.Clear(SKColors.Black);
+            using var paint = new SKPaint { Color = new SKColor(200, 40, 40) };
+            canvas.DrawRect(SKRect.Create(0, 45, 640, 270), paint);
+        }
+
+        using var analysis = FrameExtractionService.CreateAnalysisBitmap(frame);
+
+        Assert.NotNull(analysis);
+        Assert.Equal(640f / 270f, analysis!.Width / (float)analysis.Height, 1);
+    }
 }

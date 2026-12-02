@@ -146,11 +146,24 @@ namespace Jellyfin.Plugin.Bract.Providers
                         var url = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}/{GeneratedImageRoute}/{token}");
 
                         tokens.Add(token);
+
+                        // The picker draws a tile for every choice, and a tile showing the image
+                        // itself pulls a whole 4K picture for a card a few hundred pixels wide. A
+                        // small copy is parked beside it as an image of its own, so the tile has
+                        // something light to load and the route still only looks one up. A refresh
+                        // downloads the image and draws no tiles.
+                        var thumbnailUrl = url;
+                        if (picking && GeneratedThumbnail.Create(artwork.Bytes, artwork.MimeType) is { } thumbnail)
+                        {
+                            var thumbnailToken = plugin.GeneratedImageCache.Add(thumbnail, artwork.MimeType);
+                            thumbnailUrl = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}/{GeneratedImageRoute}/{thumbnailToken}");
+                            tokens.Add(thumbnailToken);
+                        }
                         images.Add(new RemoteImageInfo
                         {
                             ProviderName = Name,
                             Url = url,
-                            ThumbnailUrl = url,
+                            ThumbnailUrl = thumbnailUrl,
                             Type = type,
                             Width = artwork.Width,
                             Height = artwork.Height,

@@ -22,6 +22,24 @@ public class GridComposerTests
     private static List<SKBitmap> Frames(int count) =>
         Enumerable.Range(0, count).Select(i => Frame(new SKColor((byte)(40 + i * 20), 90, 160))).ToList();
 
+    /// <summary>
+    /// A frame is decoded to the size of its cell, so the size given out has to be the one the
+    /// grid is drawn with.
+    /// </summary>
+    [Theory]
+    [InlineData(2, 0f, 960f, 1080f)]
+    [InlineData(4, 0f, 960f, 540f)]
+    [InlineData(4, 20f, 950f, 530f)]
+    [InlineData(9, 0f, 640f, 360f)]
+    [InlineData(5, 0f, 640f, 540f)]
+    public void ACellIsAnEqualShareOfTheCanvas(int count, float gap, float width, float height)
+    {
+        var cell = GridComposer.CellSize(count, 1920, 1080, gap);
+
+        Assert.Equal(width, cell.Width, 2);
+        Assert.Equal(height, cell.Height, 2);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]

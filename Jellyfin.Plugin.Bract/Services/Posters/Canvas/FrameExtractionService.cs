@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -582,6 +583,9 @@ namespace Jellyfin.Plugin.Bract.Services
         // FindContentBounds
         // The part of the frame that is picture rather than letterbox or pillarbox bar. Rows and
         // columns are sampled rather than read whole, which is enough to spot a solid black band.
+        // The pixels are read where they lie when the bitmap is in one of the two byte orders
+        // frames are decoded to, since asking for them one at a time crosses into native code on
+        // every sample.
         private static SKRect FindContentBounds(SKBitmap source)
         {
             int width = source.Width;
@@ -589,37 +593,60 @@ namespace Jellyfin.Plugin.Bract.Services
             int stepX = Math.Max(1, width / 32);
             int stepY = Math.Max(1, height / 32);
 
-            bool RowIsBar(int y)
+            var redFirst = source.ColorType == SKColorType.Rgba8888;
+            var direct = (redFirst || source.ColorType == SKColorType.Bgra8888) && source.BytesPerPixel == 4;
+            ReadOnlySpan<byte> pixels = direct ? source.GetPixelSpan() : default;
+            if (pixels.IsEmpty)
+            {
+                direct = false;
+            }
+
+            int rowBytes = source.RowBytes;
+
+            double LumaAt(ReadOnlySpan<byte> data, int x, int y)
+            {
+                if (!direct)
+                {
+                    return Luma(source.GetPixel(x, y));
+                }
+
+                int at = (y * rowBytes) + (x * 4);
+                return redFirst
+                    ? (0.2126 * data[at]) + (0.7152 * data[at + 1]) + (0.0722 * data[at + 2])
+                    : (0.2126 * data[at + 2]) + (0.7152 * data[at + 1]) + (0.0722 * data[at]);
+            }
+
+            bool RowIsBar(ReadOnlySpan<byte> data, int y)
             {
                 for (int x = 0; x < width; x += stepX)
                 {
-                    if (Luma(source.GetPixel(x, y)) > BarLuma) return false;
+                    if (LumaAt(data, x, y) > BarLuma) return false;
                 }
 
                 return true;
             }
 
-            bool ColumnIsBar(int x)
+            bool ColumnIsBar(ReadOnlySpan<byte> data, int x)
             {
                 for (int y = 0; y < height; y += stepY)
                 {
-                    if (Luma(source.GetPixel(x, y)) > BarLuma) return false;
+                    if (LumaAt(data, x, y) > BarLuma) return false;
                 }
 
                 return true;
             }
 
             int top = 0;
-            while (top < height / 2 && RowIsBar(top)) top++;
+            while (top < height / 2 && RowIsBar(pixels, top)) top++;
 
             int bottom = height - 1;
-            while (bottom > height / 2 && RowIsBar(bottom)) bottom--;
+            while (bottom > height / 2 && RowIsBar(pixels, bottom)) bottom--;
 
             int left = 0;
-            while (left < width / 2 && ColumnIsBar(left)) left++;
+            while (left < width / 2 && ColumnIsBar(pixels, left)) left++;
 
             int right = width - 1;
-            while (right > width / 2 && ColumnIsBar(right)) right--;
+            while (right > width / 2 && ColumnIsBar(pixels, right)) right--;
 
             return new SKRect(left, top, right + 1, bottom + 1);
         }
@@ -651,7 +678,26 @@ namespace Jellyfin.Plugin.Bract.Services
             // needs the whole frame to hand. The color axes are reduced to running sums as they go,
             // because all that is wanted from them is a mean and a spread. Holding them as arrays
             // put three megabytes per frame on the large object heap for no gain.
-            var luma = new double[pixelCount];
+            //
+            // The plane is a megabyte, which is also large object heap, and a scan samples frames
+            // by the thousand, so it is borrowed and handed back rather than made new each time.
+            // A borrowed array may be longer than asked for; only the first pixelCount are used.
+            var luma = ArrayPool<double>.Shared.Rent(pixelCount);
+            try
+            {
+                return Measure(pixels, luma, width, height, rowBytes);
+            }
+            finally
+            {
+                ArrayPool<double>.Shared.Return(luma);
+            }
+        }
+
+        // Measure
+        // The measuring itself, over a luma plane the caller lends it.
+        private static FrameQuality Measure(ReadOnlySpan<byte> pixels, double[] luma, int width, int height, int rowBytes)
+        {
+            int pixelCount = width * height;
             double totalLuma = 0;
             double totalRg = 0;
             double totalYb = 0;

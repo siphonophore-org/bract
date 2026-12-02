@@ -23,7 +23,7 @@ Without one of these, do not profile. Code that has no symptom and no change is 
 | Frame extraction | `FrameExtractionService.ExtractFrameCandidatesAsync` | One ffmpeg seek per sample, so **Samples per frame** multiplies it, and **Parallel extractions** runs that many at once |
 | Frame pool | `FramePoolService.AcquireAsync` | Frames on disk shared by every image of one item, behind a gate per item |
 | Drawing | The generators in `Services/Posters/Types/` | SkiaSharp work per image, with text fitting in `TextUtils` |
-| Choice cache | `GeneratedImageCache` | Rendered choices held in memory, up to `DefaultMaxBytes` |
+| Choice cache | `GeneratedImageCache` | Rendered choices and the small copies their tiles load, held in memory, up to `DefaultMaxBytes` |
 
 ## The Tiers
 
@@ -74,6 +74,10 @@ These causes are common. Check each against the code before you measure anything
 | An ffmpeg call repeated for frames the pool already holds | The frame pool key or lease is not reused |
 | A bitmap, paint, font, or typeface built inside a loop | It does not change inside the loop, so build it once and dispose it after |
 | A bitmap, surface, or image never disposed | SkiaSharp memory is native, so the GC does not see the pressure |
+| Every bitmap of one request decoded before any is drawn | A decoded 4K frame is over 30 MB, so hand each to its draw through `CanvasService.VisitCanvasesAsync` and release it before the next |
+| A picture decoded whole to be drawn small | A grid cell, a tile, or a score needs a fraction of it, so decode with `FrameDecoder.DecodeToCover` |
+| The same file decoded on every request | A preview decodes the demo pictures per change, so hold the decoded bitmap while requests keep coming, as `PreviewService.DemoImage` does |
+| A series' episodes walked once per image type | Each type builds the item afresh, so the walk goes through `ArtworkSources.GetPlayableSources`, which remembers a parent's answer for a minute |
 | Text measured again and again while fitting a title | The fit tries every candidate at full cost |
 | A log string built in a hot loop | The string is built even when the level is off |
 

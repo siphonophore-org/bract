@@ -271,7 +271,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         // RenderDesignAsync
         // One design over the slot's frame ranks. Each entry is one frame, null where that frame
         // failed to render, so a failure never shifts the frames that follow out of line with the
-        // other designs'. Canvases are released before the next design starts.
+        // other designs'. Each canvas is drawn and released before the next is decoded.
         private async Task<IReadOnlyList<GeneratedArtwork?>> RenderDesignAsync(
             BaseItem item,
             ArtworkSubject subject,
@@ -286,35 +286,29 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
 
             ApplySubjectRules(subject, settings);
 
-            var canvases = await _canvasService
-                .GenerateCanvasesAsync(item, subject, settings, shape, RankOffset(slot, count, picking), count, cancellationToken)
-                .ConfigureAwait(false);
-
-            var results = new GeneratedArtwork?[canvases.Count];
-            try
-            {
-                for (int i = 0; i < canvases.Count; i++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    var canvas = canvases[i];
-                    var bytes = generator.Generate(canvas, subject, settings);
-                    if (bytes == null)
+            var results = new List<GeneratedArtwork?>();
+            await _canvasService
+                .VisitCanvasesAsync(
+                    item,
+                    subject,
+                    settings,
+                    shape,
+                    RankOffset(slot, count, picking),
+                    count,
+                    canvas =>
                     {
-                        _logger.LogDebug("Rendering failed for {Name}", DescribeItem(item));
-                        continue;
-                    }
+                        var bytes = generator.Generate(canvas, subject, settings);
+                        if (bytes == null)
+                        {
+                            _logger.LogDebug("Rendering failed for {Name}", DescribeItem(item));
+                            results.Add(null);
+                            return;
+                        }
 
-                    results[i] = new GeneratedArtwork(bytes, "image/jpeg", ImageFormat.Jpg, canvas.Width, canvas.Height);
-                }
-            }
-            finally
-            {
-                foreach (var canvas in canvases)
-                {
-                    canvas.Dispose();
-                }
-            }
+                        results.Add(new GeneratedArtwork(bytes, "image/jpeg", ImageFormat.Jpg, canvas.Width, canvas.Height));
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             return results;
         }
@@ -351,30 +345,25 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             bool picking,
             CancellationToken cancellationToken)
         {
-            var canvases = await _canvasService
-                .GenerateBackdropCanvasesAsync(item, subject, profile.Backdrop ?? new BackdropSettings(), RankOffset(ArtworkSlot.Backdrop, count, picking), count, cancellationToken)
-                .ConfigureAwait(false);
-
-            var results = new List<GeneratedArtwork>(canvases.Count);
-            try
-            {
-                foreach (var canvas in canvases)
-                {
-                    using var image = SKImage.FromBitmap(canvas);
-                    using var data = image.Encode(SKEncodedImageFormat.Jpeg, RenderConstants.JpegQuality);
-                    if (data != null)
+            var results = new List<GeneratedArtwork>();
+            await _canvasService
+                .VisitBackdropCanvasesAsync(
+                    item,
+                    subject,
+                    profile.Backdrop ?? new BackdropSettings(),
+                    RankOffset(ArtworkSlot.Backdrop, count, picking),
+                    count,
+                    canvas =>
                     {
-                        results.Add(new GeneratedArtwork(data.ToArray(), "image/jpeg", ImageFormat.Jpg, canvas.Width, canvas.Height));
-                    }
-                }
-            }
-            finally
-            {
-                foreach (var canvas in canvases)
-                {
-                    canvas.Dispose();
-                }
-            }
+                        using var image = SKImage.FromBitmap(canvas);
+                        using var data = image.Encode(SKEncodedImageFormat.Jpeg, RenderConstants.JpegQuality);
+                        if (data != null)
+                        {
+                            results.Add(new GeneratedArtwork(data.ToArray(), "image/jpeg", ImageFormat.Jpg, canvas.Width, canvas.Height));
+                        }
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             return results;
         }
@@ -398,34 +387,30 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                 return RenderLogo(subject, settings, null);
             }
 
-            var photos = await _canvasService
-                .GenerateBackdropCanvasesAsync(item, subject, profile.Backdrop ?? new BackdropSettings(), RankOffset(ArtworkSlot.Logo, count, picking), count, cancellationToken)
+            var results = new List<GeneratedArtwork>();
+            var photos = 0;
+            await _canvasService
+                .VisitBackdropCanvasesAsync(
+                    item,
+                    subject,
+                    profile.Backdrop ?? new BackdropSettings(),
+                    RankOffset(ArtworkSlot.Logo, count, picking),
+                    count,
+                    photo =>
+                    {
+                        photos++;
+                        results.AddRange(RenderLogo(subject, settings, photo));
+                    },
+                    cancellationToken)
                 .ConfigureAwait(false);
 
-            try
+            if (photos > 0)
             {
-                if (photos.Count == 0)
-                {
-                    using var backdrop = LoadSeriesBackdrop(subject);
-                    return RenderLogo(subject, settings, backdrop);
-                }
-
-                var results = new List<GeneratedArtwork>(photos.Count);
-                foreach (var photo in photos)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    results.AddRange(RenderLogo(subject, settings, photo));
-                }
-
                 return results;
             }
-            finally
-            {
-                foreach (var photo in photos)
-                {
-                    photo.Dispose();
-                }
-            }
+
+            using var backdrop = LoadSeriesBackdrop(subject);
+            return RenderLogo(subject, settings, backdrop);
         }
 
         // LoadSeriesBackdrop

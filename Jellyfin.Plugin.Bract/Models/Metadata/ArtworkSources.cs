@@ -27,6 +27,8 @@ namespace Jellyfin.Plugin.Bract.Models
 
         private static readonly ConcurrentDictionary<Guid, CollectionType?> ContentTypes = new();
 
+        private static readonly RecentSources Recent = new();
+
         // GetPlayableSources
         // The videos with a readable media file that belong to an item: the video itself, a
         // season's episodes, a series' episodes, or the videos a collection, folder, or library
@@ -34,8 +36,29 @@ namespace Jellyfin.Plugin.Bract.Models
         // since they are often recaps or extras. With Videos per parent above 0, a parent keeps at most
         // that many, spread across all of it, and checks at most ChecksPerVideo files on disk for
         // each one kept. A season or series keeps its sample in broadcast order. At 0 every video is used.
+        //
+        // A parent's answer is remembered for a short while. Jellyfin asks for each image type on
+        // its own, and each of those builds the item afresh, so a series filling four types would
+        // otherwise walk its episodes and check their files on disk four times over.
         public static IReadOnlyList<Video> GetPlayableSources(BaseItem item)
-            => GetPlayableSources(item, Plugin.Instance?.Configuration?.FrameExtraction?.VideosPerParent ?? DefaultVideosPerParent);
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            var videosPerParent = Plugin.Instance?.Configuration?.FrameExtraction?.VideosPerParent ?? DefaultVideosPerParent;
+            if (item is not Folder || item.Id == Guid.Empty)
+            {
+                return GetPlayableSources(item, videosPerParent);
+            }
+
+            if (Recent.TryGet(item.Id, videosPerParent, out var remembered))
+            {
+                return remembered;
+            }
+
+            var sources = GetPlayableSources(item, videosPerParent);
+            Recent.Set(item.Id, videosPerParent, sources);
+            return sources;
+        }
 
         // GetPlayableSources
         // The same, keeping at most videosPerParent videos for a parent, or all of them at 0.

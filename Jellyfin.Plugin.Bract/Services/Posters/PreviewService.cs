@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Utilities;
@@ -36,6 +39,14 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         private readonly object _assetLock = new object();
         private volatile string? _assetDir;
 
+        // The demo pictures, decoded. A design page asks for three previews on every change, and
+        // decoding a picture this size from disk costs more than drawing over it, so they are held
+        // while previews keep coming and let go once the page has sat idle.
+        private static readonly TimeSpan DemoImageIdle = TimeSpan.FromMinutes(5);
+        private readonly ConcurrentDictionary<string, SKBitmap> _demoImages = new(StringComparer.Ordinal);
+        private long _demoImagesUsed;
+        private int _demoImagesWatched;
+
         /// <summary>
         /// Materializes the demo assets under the given directory. The plugin passes a directory
         /// of its own rather than the shared system temp directory: on a multi-user host /tmp is
@@ -65,12 +76,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             BasePosterGenerator.WithFrameExtraction(shaped, Plugin.Instance?.Configuration?.FrameExtraction);
 
             var assetDir = EnsureAssetsExtracted();
-            var basePath = Path.Combine(assetDir, "demo-base.png");
-
-            using var baseImage = SKBitmap.Decode(basePath);
+            var baseImage = DemoImage("demo-base.png");
             if (baseImage == null)
             {
-                _logger.LogError("Failed to decode preview base image at {Path}", basePath);
+                _logger.LogError("Failed to decode preview base image at {Path}", Path.Combine(assetDir, "demo-base.png"));
                 return null;
             }
 
@@ -112,8 +121,70 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 return _logoRenderer.Render(subject, settings);
             }
 
-            using var photo = SKBitmap.Decode(Path.Combine(assetDir, "demo-base.png"));
-            return _logoRenderer.Render(subject, settings, photo);
+            return _logoRenderer.Render(subject, settings, DemoImage("demo-base.png"));
+        }
+
+        // DemoImage
+        // A demo picture, decoded once and shared by every preview drawn while it is held. It is
+        // marked immutable, so a render can only read it. Null when it cannot be decoded.
+        private SKBitmap? DemoImage(string fileName)
+        {
+            Volatile.Write(ref _demoImagesUsed, Environment.TickCount64);
+
+            if (_demoImages.TryGetValue(fileName, out var held))
+            {
+                return held;
+            }
+
+            var decoded = SKBitmap.Decode(Path.Combine(EnsureAssetsExtracted(), fileName));
+            if (decoded == null)
+            {
+                return null;
+            }
+
+            decoded.SetImmutable();
+            if (!_demoImages.TryAdd(fileName, decoded))
+            {
+                // Another preview decoded it first; this copy is nobody else's, so it can go now.
+                decoded.Dispose();
+                return _demoImages.TryGetValue(fileName, out held) ? held : null;
+            }
+
+            if (Interlocked.Exchange(ref _demoImagesWatched, 1) == 0)
+            {
+                _ = ReleaseDemoImagesWhenIdleAsync();
+            }
+
+            return decoded;
+        }
+
+        // ReleaseDemoImagesWhenIdleAsync
+        // Lets the demo pictures go once no preview has asked for one for a while. They are dropped
+        // rather than disposed, since a preview still drawing may hold one; the bitmap frees its
+        // pixels when the last holder is done with it.
+        private async Task ReleaseDemoImagesWhenIdleAsync()
+        {
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(DemoImageIdle).ConfigureAwait(false);
+
+                    if (Environment.TickCount64 - Volatile.Read(ref _demoImagesUsed) >= DemoImageIdle.TotalMilliseconds)
+                    {
+                        // The watch ends before the pictures go, so one decoded in between starts
+                        // a watch of its own rather than being held with nothing to release it.
+                        Volatile.Write(ref _demoImagesWatched, 0);
+                        _demoImages.Clear();
+                        return;
+                    }
+                }
+            }
+            catch
+            {
+                Volatile.Write(ref _demoImagesWatched, 0);
+                throw;
+            }
         }
 
         // ComposeDemoGrid
@@ -121,7 +192,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // cells and the gap between them are visible.
         private SKBitmap? ComposeDemoGrid(SKBitmap baseImage, PosterSettings settings)
         {
-            using var alternate = SKBitmap.Decode(Path.Combine(EnsureAssetsExtracted(), "demo-base-alt.png"));
+            var alternate = DemoImage("demo-base-alt.png");
             if (alternate == null)
             {
                 return null;
