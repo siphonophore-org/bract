@@ -50,7 +50,7 @@ if (want('Dashboard')) {
   await shot(p, 'Dashboard.png', '.verticalSection > .fieldDescription', '#dashboardCards');
   await p.close();
 }
-if (want('Designs') || want('Preview-Modal')) {
+if (want('Designs') || want('Designs-Logo') || want('Preview-Modal')) {
   const p = await open('bract_posters');
   const id = await p.evaluate(() => [...document.querySelector('#selectPosterConfig').options].find(o => o.textContent === 'Bold Title').value);
   await choose(p, '#selectPosterConfig', id);
@@ -58,6 +58,12 @@ if (want('Designs') || want('Preview-Modal')) {
   await choose(p, '#selectPreviewKind', 'Episode');
   await settle(p, 3500);
   if (want('Designs')) await shot(p, 'Designs.png', '.verticalSection > .fieldDescription', '#saveBarHost');
+  if (want('Designs-Logo')) {
+    await expand(p, 'logoContent');
+    await settle(p, 800);
+    await shot(p, 'Designs-Logo.png', '.stolon-collapsible-header[data-target="logoContent"]', '#logoContent');
+    await expand(p, 'logoContent');
+  }
   if (want('Preview-Modal')) {
     await p.click('#posterPreviewLandscape img, #posterPreviewLandscape');
     await p.waitForTimeout(1500);

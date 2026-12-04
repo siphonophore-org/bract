@@ -75,6 +75,28 @@ public static class Lettering
     private const float NeonTube = 0.07f;
     private const float NeonCore = 0.025f;
 
+    // How far a glow spreads past its letters, in blur widths.
+    private const float GlowSpread = 3f;
+
+    /// <summary>
+    /// How far an effect paints past the letters, as shares of the font size: a halo on every
+    /// side, and a trail down and to the right.
+    /// </summary>
+    /// <param name="effect">The effect.</param>
+    /// <returns>The halo and the trail.</returns>
+    public static (float Halo, float Trail) Reach(TextEffect effect)
+    {
+        var diagonal = 1f / MathF.Sqrt(2f);
+        return effect switch
+        {
+            TextEffect.HardShadow => (0f, HardShadowReach * diagonal),
+            TextEffect.LongShadow => (0f, LongShadowReach * diagonal),
+            TextEffect.Extrude => (0f, ExtrudeReach * diagonal),
+            TextEffect.Glow or TextEffect.Neon => (GlowBlur * GlowSpread, 0f),
+            _ => (0f, 0f)
+        };
+    }
+
     // A soft shadow sized from the font when the caller gives no poster-scaled one.
     private const float SoftShadowOffset = 0.04f;
     private const float SoftShadowBlur = 0.03f;

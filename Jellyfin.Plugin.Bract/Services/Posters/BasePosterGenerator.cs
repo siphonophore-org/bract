@@ -228,9 +228,13 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 // layer above the canvas then knows where it must not go, rather than each placing
                 // itself and hoping.
                 Layout = new PosterLayout();
+                var reach = EffectReach(settings, width, height);
                 foreach (var area in MeasureTypography(subject, settings, width, height))
                 {
-                    Layout.Claim(area);
+                    if (!area.IsEmpty)
+                    {
+                        Layout.Claim(new SKRect(area.Left - reach.Halo, area.Top - reach.Halo, area.Right + reach.Halo + reach.Trail, area.Bottom + reach.Halo + reach.Trail));
+                    }
                 }
                 Source = canvas;
 
@@ -318,6 +322,21 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         protected static float FocalBandHeight(SKRect safeArea, float remainingHeight, float minimumRatio)
         {
             return Math.Max(remainingHeight, safeArea.Height * minimumRatio);
+        }
+
+        // EffectReach
+        // How far the title's and subtitle's effects paint past their letters, in pixels at the set
+        // sizes, so the area the text claims covers its shadow or glow too.
+        private static (float Halo, float Trail) EffectReach(PosterSettings settings, int width, int height)
+        {
+            var unit = SizeUnit(width, height);
+            var primary = Lettering.Reach(settings.PrimaryEffect);
+            var secondary = Lettering.Reach(settings.SecondaryEffect);
+            var primarySize = FontUtils.CalculateFontSizeFromPercentage(settings.PrimaryFontSize, unit);
+            var secondarySize = FontUtils.CalculateFontSizeFromPercentage(settings.SecondaryFontSize, unit);
+            return (
+                Math.Max(primary.Halo * primarySize, secondary.Halo * secondarySize),
+                Math.Max(primary.Trail * primarySize, secondary.Trail * secondarySize));
         }
 
         // MeasureTypography

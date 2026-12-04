@@ -284,10 +284,10 @@ namespace Jellyfin.Plugin.Bract.Models
         }
 
         /// <summary>
-        /// Turns a design saved with the old Logo style into Standard with the logo shown and the
-        /// name as text when there is none, which is how that style drew. Returns true when it did.
+        /// Turns a design saved with the Logo style into Standard with the logo shown and the name
+        /// as text when there is none, which draws it the same way. Returns true when it did.
         /// </summary>
-        /// <returns>Whether the design used the old Logo style.</returns>
+        /// <returns>Whether the design used the Logo style.</returns>
         public bool UpgradeLogoStyle()
         {
             if (PosterStyle != PosterStyle.Logo)

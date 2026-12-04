@@ -16,9 +16,9 @@ namespace Jellyfin.Plugin.Bract.Models
         [Description(TranslationKeys.StyleNumeral)]
         Numeral,
         /// <summary>
-        /// No longer a design of its own: every design can show the logo. Kept only so a design
-        /// saved with it still reads, and <see cref="PosterSettings.UpgradeLogoStyle"/> turns it
-        /// into Standard with the logo shown. It is never offered.
+        /// Read from stored designs only. <see cref="PosterSettings.UpgradeLogoStyle"/> turns it
+        /// into Standard with the logo shown, since every design can show the logo. It is never
+        /// offered.
         /// </summary>
         [Description(TranslationKeys.Logo)]
         [Browsable(false)]
@@ -47,8 +47,8 @@ namespace Jellyfin.Plugin.Bract.Models
     public static class PosterStyles
     {
         /// <summary>
-        /// Gets every style that is offered, in declared order, leaving out the ones kept only so
-        /// older designs still read.
+        /// Gets every style that is offered, in declared order, leaving out the ones read from
+        /// stored designs only.
         /// </summary>
         public static IReadOnlyList<PosterStyle> Offered { get; } = Enum.GetValues<PosterStyle>()
             .Where(style => IsOffered(style.ToString()))
@@ -58,7 +58,7 @@ namespace Jellyfin.Plugin.Bract.Models
         /// Whether a style, by name, is offered.
         /// </summary>
         /// <param name="name">The style's name.</param>
-        /// <returns>False for a style kept only so older designs still read.</returns>
+        /// <returns>False for a style that is read from stored designs only.</returns>
         public static bool IsOffered(string name)
         {
             var field = typeof(PosterStyle).GetField(name);

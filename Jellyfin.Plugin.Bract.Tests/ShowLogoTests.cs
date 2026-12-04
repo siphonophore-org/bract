@@ -47,22 +47,37 @@ public class ShowLogoTests
         Assert.NotEqual(withoutLogo, text);
     }
 
-    private static byte[] Draw(bool showLogo, LogoFallback fallback)
+    /// <summary>
+    /// A text logo filled with a frame, on a design with no canvas, takes its color instead, since
+    /// the clear canvas has nothing to fill the letters with.
+    /// </summary>
+    [Fact]
+    public void Fallback_AFrameFillOnAClearCanvasTakesItsColor()
+    {
+        var design = new LogoSettings { Fill = LogoFill.Photo, Color = "#FFFFFFFF" };
+        var withoutLogo = Draw(showLogo: false, LogoFallback.Text, design, CanvasSource.None);
+        var text = Draw(showLogo: true, LogoFallback.Text, design, CanvasSource.None);
+
+        Assert.NotEqual(withoutLogo, text);
+    }
+
+    private static byte[] Draw(bool showLogo, LogoFallback fallback, LogoSettings? design = null, CanvasSource source = CanvasSource.Extract)
     {
         var generator = new StandardPosterGenerator(NullLogger<StandardPosterGenerator>.Instance)
         {
-            LogoDesigns = _ => new LogoSettings { Color = "#FFFFFFFF" }
+            LogoDesigns = _ => design ?? new LogoSettings { Color = "#FFFFFFFF" }
         };
         var settings = new PosterSettings
         {
             ShowPrimary = false,
             ShowSecondary = false,
             ShowLogo = showLogo,
-            LogoFallback = fallback
+            LogoFallback = fallback,
+            CanvasSource = source
         };
 
         using var canvas = new SKBitmap(600, 900);
-        canvas.Erase(SKColors.DarkSlateBlue);
+        canvas.Erase(source == CanvasSource.None ? SKColors.Transparent : SKColors.DarkSlateBlue);
         var bytes = generator.Generate(canvas, new ArtworkSubject { SeriesName = "Andor" }, settings);
 
         Assert.NotNull(bytes);

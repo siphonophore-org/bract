@@ -132,10 +132,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // Choices
-        // An enum's values as options, labeled in a language, leaving out a value kept only so
-        // older settings still read. The poster styles are the one list a
-        // reader scans rather than recognizes, so it leads with the plain one and alphabetizes the
-        // rest in that language. Every other enum keeps the order it is declared in, which is
+        // An enum's values as options, labeled in a language, leaving out a value that is read
+        // from stored settings only. The poster styles are the one list a reader scans rather
+        // than recognizes, so it leads with the plain one and alphabetizes the rest in that
+        // language. Every other enum keeps the order it is declared in, which is
         // usually meaningful.
         private static List<SettingOption> Choices(Type type, string? language)
         {

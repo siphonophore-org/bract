@@ -41,14 +41,29 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         {
         }
 
+        // MeasureTypography
+        // The title's slot and the ink of the numeral, or of a series' name, which fills the rest.
+        protected override IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+            => SetTypography(null, subject, settings, width, height);
+
         // RenderTypography
         // Renders the Roman numeral filling the safe area, with the optional title centered over it.
         // A series has no number, so its name becomes the focal element instead.
         protected override void RenderTypography(SKCanvas skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
+            ArgumentNullException.ThrowIfNull(skCanvas);
+            SetTypography(skCanvas, subject, settings, width, height);
+        }
+
+        // SetTypography
+        // Lays out the numeral and the title, drawing them when given a canvas, and returns where
+        // each one lands.
+        private List<SKRect> SetTypography(SKCanvas? skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(settings);
 
+            var areas = new List<SKRect>();
             var unit = SizeUnit(width, height);
             var safeArea = GetSafeAreaBounds(width, height, settings);
 
@@ -57,10 +72,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             {
                 if (!string.IsNullOrEmpty(subject.Primary))
                 {
-                    DrawFocalText(skCanvas, subject.Primary, settings, safeArea, unit);
+                    areas.Add(DrawFocalText(skCanvas, subject.Primary, settings, safeArea, unit));
                 }
 
-                return;
+                return areas;
             }
 
             var align = ResolveTextAlign(settings);
@@ -72,18 +87,24 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             var column = new LayoutColumn(safeArea, GetElementSpacing(settings, unit), ResolveTextAnchor(settings))
                 .Add(PrimaryBlock, showPrimary ? primaryStyle.BlockHeight(2) : 0f);
 
-            DrawFocalText(skCanvas, NumberUtils.NumberToRomanNumeral(subject.FeaturedNumber.Value), settings, column.Remaining, unit);
+            areas.Add(DrawFocalText(skCanvas, NumberUtils.NumberToRomanNumeral(subject.FeaturedNumber.Value), settings, column.Remaining, unit));
 
             if (column.TryGetSlot(PrimaryBlock, out var primarySlot))
             {
-                DrawPrimaryInSlot(skCanvas, subject.Primary!, primaryStyle, primarySlot, AlignedX(primarySlot, align), primarySlot.Width * RenderConstants.TextWidthMultiplier, settings.LongTextHandling);
+                areas.Add(primarySlot);
+                if (skCanvas != null)
+                {
+                    DrawPrimaryInSlot(skCanvas, subject.Primary!, primaryStyle, primarySlot, AlignedX(primarySlot, align), primarySlot.Width * RenderConstants.TextWidthMultiplier, settings.LongTextHandling);
+                }
             }
+
+            return areas;
         }
 
         // DrawFocalText
         // Draws the focal text, a Roman numeral or a series name, sized to fill the area and
-        // centered on its ink.
-        private static void DrawFocalText(SKCanvas canvas, string text, PosterSettings config, SKRect area, int unit)
+        // centered on its ink, when given a canvas. Returns the ink it covers.
+        private static SKRect DrawFocalText(SKCanvas? canvas, string text, PosterSettings config, SKRect area, int unit)
         {
             var typeface = ResolveSecondaryTypeface(config);
 
@@ -92,7 +113,15 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, look: SecondaryLook(config));
 
             var bounds = style.MeasureBounds(text);
-            style.Draw(canvas, text, area.MidX, area.MidY - bounds.MidY);
+            var baseline = area.MidY - bounds.MidY;
+            if (canvas != null)
+            {
+                style.Draw(canvas, text, area.MidX, baseline);
+            }
+
+            // The style centers the text on its advance, which the ink sits within.
+            var left = area.MidX - (style.MeasureWidth(text) / 2f);
+            return new SKRect(left + bounds.Left, baseline + bounds.Top, left + bounds.Right, baseline + bounds.Bottom);
         }
     }
 }

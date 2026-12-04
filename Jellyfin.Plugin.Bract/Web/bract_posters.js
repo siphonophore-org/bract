@@ -80,7 +80,7 @@ function build(view) {
     }
 
     // fillLogoTextDesigns
-    // Lists the logo designs in the text logo field, with a removed one kept on screen as such, and selects the stored one. An empty value selects the first, which is the one the server uses.
+    // Lists the logo designs in the text logo field, with a removed one kept on screen as such, and selects the stored one. An empty id means the first design, so the first carries the empty id and leaving a design untouched changes nothing. The field always offers the stored value, even when the logo designs could not be read, so a save never sends an empty id.
     //
     // Inputs
     // currentId [string]: The stored logo design id.
@@ -88,10 +88,16 @@ function build(view) {
         var select = view.querySelector('#selectLogoTextDesign');
         select.innerHTML = '';
 
-        var exists = logoDesigns.some(function (l) { return sameId(l.Id, currentId); });
+        var stored = currentId && !sameId(currentId, EMPTY_GUID) ? currentId : EMPTY_GUID;
         var options = logoDesigns.map(function (l) { return { value: l.Id, label: l.Name || t.tr('UnnamedLogo') }; });
-        if (!exists && currentId && !sameId(currentId, EMPTY_GUID)) {
-            options.unshift({ value: currentId, label: t.tr('OptionDeletedLogo') });
+        if (stored === EMPTY_GUID) {
+            if (options.length) {
+                options[0].value = EMPTY_GUID;
+            } else {
+                options.push({ value: EMPTY_GUID, label: t.tr('UnnamedLogo') });
+            }
+        } else if (!options.some(function (o) { return sameId(o.value, stored); })) {
+            options.unshift({ value: stored, label: t.tr('OptionDeletedLogo') });
         }
 
         options.forEach(function (option) {
@@ -101,12 +107,11 @@ function build(view) {
             select.appendChild(el);
         });
 
-        var match = options.find(function (o) { return sameId(o.value, currentId); });
-        select.value = match ? match.value : (options[0] ? options[0].value : '');
+        select.value = options.find(function (o) { return sameId(o.value, stored); }).value;
     }
 
     // upgradeLogoStyle
-    // Turns settings made with the old Logo style, such as an imported template, into Standard with the logo shown and the name as text when there is none, as the server does for stored designs.
+    // Turns settings made with the Logo style, such as an imported template, into Standard with the logo shown and the name as text when there is none, as the server does for stored designs.
     //
     // Inputs
     // settings [object]: A design's settings, changed in place.

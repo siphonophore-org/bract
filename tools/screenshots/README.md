@@ -41,4 +41,4 @@ Take only the named ones, by file name without `.png`.
 PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core/index.mjs node shoot.mjs Designs Preview-Modal
 ```
 
-The names are `Dashboard`, `Designs`, `Preview-Modal`, `Logos`, `Profiles`, `Settings`, `Fonts`, and `Import`. Look at every PNG it writes before committing it. Stop the server when done.
+The names are `Dashboard`, `Designs`, `Designs-Logo`, `Preview-Modal`, `Logos`, `Profiles`, `Settings`, `Fonts`, and `Import`. Look at every PNG it writes before committing it. Stop the server when done.

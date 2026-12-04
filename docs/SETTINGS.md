@@ -180,6 +180,8 @@ Most designs wash the overlay across the whole frame, so the gradient and its se
 
 ## Logo
 
+![Logo](screenshots/Designs-Logo.png)
+
 Every design can show the item's logo. The logo is the one selected for the item, then its season, then its series. It sits in the largest space the text leaves clear for its shape, so it never runs into the title or subtitle, and the static graphic steps around it. That space can be beside the text as well as above or below it, such as next to Fade's sideways title. It also keeps off Striped's sash and Split's poster panel. Cutout's cut letters are the image itself, so a logo there sits over them.
 
 * **Show the logo**: draw the logo on this design. Default off.

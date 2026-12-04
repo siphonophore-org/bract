@@ -55,7 +55,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             var unit = SizeUnit(width, height);
             var tallest = Math.Min(unit * (Math.Clamp(settings.LogoHeight, 1f, 100f) / 100f), area.Height);
 
-            using var logo = loaded ?? (area.Width > 0f && tallest > 0f ? DrawTextLogo(subject, textDesign!, area.Width, tallest) : null);
+            using var logo = loaded ?? (area.Width > 0f && tallest > 0f ? DrawTextLogo(subject, textDesign!, settings, area.Width, tallest) : null);
             if (logo == null || area.Width <= 0f || tallest <= 0f)
             {
                 return;
@@ -142,20 +142,48 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // DrawTextLogo
         // The item's name drawn with the text logo design, laid out in the room the logo has, so
         // its word art matches the logos the Logos tool makes. A frame fill uses this poster's own
-        // canvas.
-        private SKImage? DrawTextLogo(ArtworkSubject subject, LogoSettings design, float width, float height)
+        // canvas, and its color when the canvas holds no picture.
+        private SKImage? DrawTextLogo(ArtworkSubject subject, LogoSettings design, PosterSettings settings, float width, float height)
         {
             var sized = design.Clone();
             sized.Width = (int)MathF.Round(width);
             sized.Height = (int)MathF.Round(height);
 
-            var image = TextLogos.RenderImage(subject, sized, sized.Fill == LogoFill.Photo ? Source : null);
+            var photo = sized.Fill == LogoFill.Photo && settings.CanvasSource != CanvasSource.None && HasPicture(Source) ? Source : null;
+            var image = TextLogos.RenderImage(subject, sized, photo);
             if (image == null)
             {
                 Logger.LogDebug("No text logo could be drawn for {Name}", subject.SeriesName);
             }
 
             return image;
+        }
+
+        // HasPicture
+        // Whether a canvas holds anything to see, sampled on a coarse grid. A blank canvas, drawn
+        // when an item has no frames or art, is clear everywhere.
+        private static bool HasPicture(SKBitmap? canvas)
+        {
+            if (canvas == null || canvas.Width == 0 || canvas.Height == 0)
+            {
+                return false;
+            }
+
+            const int Steps = 8;
+            for (var row = 0; row < Steps; row++)
+            {
+                for (var column = 0; column < Steps; column++)
+                {
+                    var x = (int)((column + 0.5f) * canvas.Width / Steps);
+                    var y = (int)((row + 0.5f) * canvas.Height / Steps);
+                    if (canvas.GetPixel(x, y).Alpha > 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
     }
 }
