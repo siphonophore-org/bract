@@ -188,7 +188,7 @@ Every design can show the item's logo. The logo is the one selected for the item
 * **Logo position**: vertical placement in the space the text leaves. Top, Center, or Bottom. Default Center.
 * **Logo alignment**: horizontal placement. Left, Center, or Right. Default Center.
 * **Logo height**: the tallest the logo is drawn, as a percent of the poster's short side. A wide logo is drawn shorter so it fits the width. Default 30.
-* **When there is no logo**: Nothing leaves the space empty. Text draws the item's name as a text logo, with all the word art of a logo design. Default Text.
+* **When there is no logo**: Nothing leaves the space empty. Text draws the item's name as a text logo, with all the style of a logo design. Default Text.
 * **Text logo design**: the logo design from the [Logos](#logos) tool that draws the name, shown when the fallback is Text. Its font, colors, fill, outline, effect, warp, spacing, and small linking words all apply, laid out in the room the logo has. A frame fill takes its picture from the poster's own image. A removed logo design uses the first one. Default the first logo design.
 
 ## Static Graphic
@@ -211,7 +211,7 @@ Every design can show the item's logo. The logo is the one selected for the item
 * **Letters filled with**: Color, Gradient, or Metallic. Gradient blends from the font color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the font color, chrome for white and gold for a yellow. Default Color.
 * **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. Default #FF8FA3B8.
 * **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the title, its width a percent of the font size. Default off, black, 4.
-* **Effect**: word art drawn with the title. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. Default None.
+* **Effect**: an effect drawn with the title. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. Default None.
 * **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
 
 ## Subtitle
@@ -228,7 +228,7 @@ Every design can show the item's logo. The logo is the one selected for the item
 * **Letters filled with**: Color, Gradient, or Metallic. Gradient blends from the font color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the font color, chrome for white and gold for a yellow. Default Color.
 * **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. Default #FF8FA3B8.
 * **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the subtitle, its width a percent of the font size. Default off, black, 4.
-* **Effect**: word art drawn with the subtitle. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. On Cutout the subtitle is the letters cut out of the overlay, so the effect is drawn into the overlay around each hole, and **Letters filled with** and the subtitle's own outline are not offered. Default None.
+* **Effect**: an effect drawn with the subtitle. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. On Cutout the subtitle is the letters cut out of the overlay, so the effect is drawn into the overlay around each hole, and **Letters filled with** and the subtitle's own outline are not offered. Default None.
 * **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. On Cutout it colors every effect, since the cut letters have no color of their own. Its opacity applies to the whole effect. Default #FF000000.
 
 ## Logos
@@ -269,15 +269,15 @@ Logo designs are stored in their own file, `logos.json`, in the `bract` folder u
 * **Drop Shadow**: a soft shadow under the letters. Default off.
 * **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the letters, its width a percent of the font size. Default off, black, 4.
 
-### Word Art
+### Style
 
-Word art bends and dresses the lettering. A logo with any of it is fitted to the room again after it is shaped, so a bent or spaced out name still fills the logo. With a warp, letter spacing, or small linking words, a name that takes two lines is broken where its lines come out most even, and never inside a run of linking words such as of the.
+**Style** bends and dresses the lettering. A logo with any of it is fitted to the room again after it is shaped, so a bent or spaced out name still fills the logo. With a warp, letter spacing, or small linking words, a name that takes two lines is broken where its lines come out most even, and never inside a run of linking words such as of the.
 
 * **Warp**: bends the lettering. None, Arch, Valley, Bulge, Wave, Rise, or Picked by name. Arch lifts the middle of the name and Valley drops it. Bulge makes the middle letters taller, Wave rises and falls once across the name, and Rise grows the letters from left to right. Picked by name gives each show one of the others, chosen from its name. Default None.
 * **Warp strength (%)**: how far the lettering bends, shown when a warp is chosen. Default 25.
 * **Letter spacing (%)**: space added between letters, as a percent of the font size. Below 0 sets them closer. Default 0.
 * **Small linking words**: sets words such as of, the, and, in, and & at half size, lifted to sit on the middle of the large letters, and lifts a leading The onto a small line above the name. The first and last words always stay full size. With **Letter case** set to Title case, linking words after the first stay lowercase, as in Kings of the Desert. Default off.
-* **Effect**: word art drawn with the letters. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters, outlined too when the letters are. Glow is a halo in the text color, and Neon draws the letters as glowing tubes of it. A glow and neon draw no drop shadow. Default None.
+* **Effect**: an effect drawn with the letters. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters, outlined too when the letters are. Glow is a halo in the text color, and Neon draws the letters as glowing tubes of it. A glow and neon draw no drop shadow. Default None.
 * **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
 
 ### Size

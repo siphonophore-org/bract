@@ -256,7 +256,7 @@ Every tool's page uses Jellyfin's page shell. The tool app takes the page's view
 | A group that is always open | `stolon-collapsible-section stolon-fixed`, whose header is a `div.stolon-collapsible-header` with no arrow, so it matches the collapsible sections around it |
 | A heading inside a section | `stolon-subsection-title` |
 | Settings that only matter when a checkbox is on | `stolon-indent` under the checkbox, shown with `shared.bindReveal` |
-| A setting that only matters for one choice of a dropdown | A plain `inputContainer` beside it, hidden with `shared.setVisible`. Never put `stolon-indent` on an `inputContainer`, and never nest one indent in another |
+| A setting that only matters for one choice of a dropdown | A plain `inputContainer` beside it, hidden with `shared.setVisible`. Never put `stolon-indent` on a field itself, such as an `inputContainer` or a `bract-field`, and never nest one indent in another |
 
 * A collapsible header is a `button.stolon-collapsible-header` holding `stolon-collapsible-tile`, `stolon-collapsible-title`, and `stolon-collapsible-icon`. Stolon replaces the icon with `expand_more`.
 * A closed section carries `stolon-collapsed` on its header and on its `stolon-collapsible-content`, and a hidden one carries `stolon-hidden`. Every Stolon modifier has the `stolon-` prefix.

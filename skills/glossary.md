@@ -66,7 +66,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Sample name | The text the logo preview draws. It is never saved | | Demo text, test name |
 | Letters filled with | What fills the letters, a color, a gradient, a metallic sheen, or for a logo a frame from the show | `LogoFill`, `TextFill` | Fill mode, texture |
 | Color from | Where a color fill takes its color, the chosen color, the item's own art, or a palette picked by name | `LogoColorSource` | Color mode, sampling |
-| Word art | The warp, letter spacing, small linking words, and effect that dress a logo's lettering | `LogoWordArt`, `Lettering` | Styling, text art, FX |
+| Style, in Logos | The warp, letter spacing, small linking words, and effect that dress a logo's lettering, set under **Style** in the **Logos** tool. On a design, **Style** is the layout | `LogoWordArt`, `Lettering` | Styling, FX |
 | Warp | How a logo's lettering bends, such as Arch or Wave | `LogoWarp`, `PathWarp` | Shape, curve, bend |
 | Effect | A shadow, extrude, glow, or neon drawn with a logo's letters, a design's title or subtitle, or Cutout's cut letters | `TextEffect` | Filter, decoration |
 | Small linking words | Words such as of and the, set small between the main words of a name | `SmallWords` | Stop words, minor words |
