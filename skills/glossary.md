@@ -78,7 +78,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Assigned | An item listed under a profile. An item belongs to one profile at a time | `SeriesIds`, `MovieIds`, and the other id lists | Linked, mapped |
 | Images | The **Images** tabs in the **Profiles** tool, one grid per image with a row per kind of item, each row turned on with **Generate** | `Slots` of `SlotAssignment` | Slot matrix, Images table |
 | Generate | Makes an image whenever an item is missing it | `SlotAssignment.Enabled` | Enable, active |
-| Second design, third design | Extra designs that only add choices in **Edit Images** | `SecondaryDesignId`, `TertiaryDesignId` | Alternate design, fallback |
+| Second design, third design | Extra designs, or logo designs on Logo, that only add choices in **Edit Images** | `SecondaryDesignId`, `TertiaryDesignId` | Alternate design, fallback |
 
 ## Frames
 

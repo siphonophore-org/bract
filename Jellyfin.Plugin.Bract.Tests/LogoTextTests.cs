@@ -117,6 +117,16 @@ public class LogoTextTests
     }
 
     [Fact]
+    public void Clean_TitleCaseKeepsLinkingWordsLowerOnlyWithSmallWords()
+    {
+        var plain = new LogoSettings { LetterCase = LogoCase.TitleCase };
+        Assert.Equal("Kings Of The Desert", LogoText.Clean("KINGS OF THE DESERT", plain, isFolderName: false));
+
+        var small = new LogoSettings { LetterCase = LogoCase.TitleCase, SmallWords = true };
+        Assert.Equal("The Kings of the Desert", LogoText.Clean("THE KINGS OF THE DESERT", small, isFolderName: false));
+    }
+
+    [Fact]
     public void Resolve_FallsBackToTheSeriesNameWhenTheSourceIsEmpty()
     {
         var subject = new ArtworkSubject { SeriesName = "Andor" };

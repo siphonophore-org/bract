@@ -1,0 +1,22 @@
+{
+  "name": "Picked by Name",
+  "description": "Colors and warp picked from each name, so every show gets its own look from one design.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Anton",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Fill": "Gradient",
+    "ColorSource": "PickedByName",
+    "OutlineEnabled": true,
+    "OutlineColor": "#FF000000",
+    "OutlineWidth": 4,
+    "Effect": "HardShadow",
+    "EffectColor": "#FF000000",
+    "Warp": "PickedByName",
+    "WarpStrength": 25,
+    "SmallWords": true
+  }
+}

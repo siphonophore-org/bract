@@ -1,0 +1,18 @@
+{
+  "name": "Frame Fill",
+  "description": "Letters cut out of a frame from the show, on a gentle wave.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Anton",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Fill": "Photo",
+    "OutlineEnabled": true,
+    "OutlineColor": "#FFFFFFFF",
+    "OutlineWidth": 2,
+    "Warp": "Wave",
+    "WarpStrength": 20
+  }
+}

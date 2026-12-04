@@ -263,15 +263,18 @@ function build(view) {
 
     // A secondary or tertiary design is optional, and a deleted one is skipped rather than
     // replaced by the default.
-    function extraDesignOptions(currentId) {
-        return [{ value: EMPTY_GUID, label: t.tr('None') }].concat(designOptions(currentId, t.tr('OptionDeletedDesignSkipped')));
+    function extraDesignOptions(currentId, slot) {
+        var options = slot === 'Logo'
+            ? logoOptions(currentId, t.tr('OptionDeletedLogoSkipped'))
+            : designOptions(currentId, t.tr('OptionDeletedDesignSkipped'));
+        return [{ value: EMPTY_GUID, label: t.tr('None') }].concat(options);
     }
 
-    function logoOptions(currentId) {
+    function logoOptions(currentId, deletedText) {
         var options = logoDesigns.map(function (l) { return { value: l.Id, label: l.Name || t.tr('UnnamedLogo') }; });
         var exists = logoDesigns.some(function (l) { return sameId(l.Id, currentId); });
         if (!exists && currentId && !sameId(currentId, EMPTY_GUID)) {
-            options.unshift({ value: currentId, label: t.tr('OptionDeletedLogo') });
+            options.unshift({ value: currentId, label: deletedText || t.tr('OptionDeletedLogo') });
         }
         return options;
     }
@@ -289,7 +292,7 @@ function build(view) {
     var SLOT_COLUMNS = {
         Primary: ['Enabled', 'Shape', 'DesignId', 'SecondaryDesignId', 'TertiaryDesignId'],
         Thumb: ['Enabled', 'DesignId', 'SecondaryDesignId', 'TertiaryDesignId'],
-        Logo: ['Enabled', 'DesignId'],
+        Logo: ['Enabled', 'DesignId', 'SecondaryDesignId', 'TertiaryDesignId'],
         Backdrop: ['Enabled']
     };
 
@@ -358,7 +361,7 @@ function build(view) {
                 if (key === 'DesignId') {
                     options = slot === 'Logo' ? logoOptions(assignment.DesignId) : designOptions(assignment.DesignId);
                 } else {
-                    options = extraDesignOptions(assignment[key] || EMPTY_GUID);
+                    options = extraDesignOptions(assignment[key] || EMPTY_GUID, slot);
                 }
 
                 cells[key] = off ? { options: options, disabled: true } : { options: options };

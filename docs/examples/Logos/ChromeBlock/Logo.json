@@ -1,0 +1,19 @@
+{
+  "name": "Chrome Block",
+  "description": "Chrome letters on a deep blue extruded block.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Anton",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Fill": "Metallic",
+    "Color": "#FFFFFFFF",
+    "OutlineEnabled": true,
+    "OutlineColor": "#FF0A1020",
+    "OutlineWidth": 2,
+    "Effect": "Extrude",
+    "EffectColor": "#FF14203F"
+  }
+}

@@ -26,6 +26,17 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
         private const string MovieName = "Feature Film";
         private const int MovieYear = 2024;
 
+        // The made-up show names every logo example is drawn for. They differ in length and in
+        // their small linking words, and each is picked by name a different palette and warp, so
+        // every design shows how it handles a range of names.
+        private static readonly string[] LogoNames =
+        {
+            "Kings of the Desert",
+            "The Long Night",
+            "Salt & Steel",
+            "Static"
+        };
+
         private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger<DemoImageGenerator> _logger;
         private readonly PreviewService _previewService;
@@ -95,6 +106,8 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                     _logger.LogError(ex, "Failed to generate demo for template {Template}", templateFile);
                 }
             }
+
+            await GenerateAllLogosAsync();
 
             _logger.LogInformation("Demo generation complete");
         }
@@ -222,6 +235,61 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                 _ => "Series.png"
             });
             await File.WriteAllBytesAsync(outputPath, imageBytes).ConfigureAwait(false);
+        }
+
+        // GenerateAllLogosAsync
+        // Draws every logo example, docs/examples/Logos/*/Logo.json, once for each made-up show
+        // name, as Example1.png onward beside its design.
+        private async Task GenerateAllLogosAsync()
+        {
+            var logoFiles = Directory.GetFiles(ExamplesDirectory, "Logo.json", SearchOption.AllDirectories);
+            _logger.LogInformation("Found {Count} logo example(s) to process", logoFiles.Length);
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new JsonStringEnumConverter() }
+            };
+
+            foreach (var logoFile in logoFiles)
+            {
+                var logoDir = Path.GetDirectoryName(logoFile)!;
+                var exampleName = Path.GetFileName(logoDir);
+                try
+                {
+                    var template = JsonSerializer.Deserialize<LogoTemplate>(await File.ReadAllTextAsync(logoFile), options);
+                    if (template?.Settings == null)
+                    {
+                        throw new InvalidOperationException($"Invalid logo example: {logoFile}");
+                    }
+
+                    for (int i = 0; i < LogoNames.Length; i++)
+                    {
+                        var bytes = _previewService.GenerateLogoPreview(template.Settings, LogoNames[i])
+                            ?? throw new InvalidOperationException($"Failed to draw the logo for {LogoNames[i]}");
+                        await File.WriteAllBytesAsync(Path.Combine(logoDir, $"Example{i + 1}.png"), bytes).ConfigureAwait(false);
+                    }
+
+                    _logger.LogInformation("✓ Generated all logos for {Logo}", exampleName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to generate logos for {Logo}", logoFile);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Shape of the docs/examples/Logos/*/Logo.json files: one logo design with a name and a
+        /// description, like a design template.
+        /// </summary>
+        private sealed class LogoTemplate
+        {
+            public string? Name { get; set; }
+
+            public string? Description { get; set; }
+
+            public LogoSettings? Settings { get; set; }
         }
 
         /// <summary>

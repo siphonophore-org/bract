@@ -1,0 +1,16 @@
+{
+  "name": "Long Shadow",
+  "description": "White letters rising to the right, each casting a long purple shadow.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Bebas Neue",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Effect": "LongShadow",
+    "EffectColor": "#FF3A1F5D",
+    "Warp": "Rise",
+    "WarpStrength": 30
+  }
+}

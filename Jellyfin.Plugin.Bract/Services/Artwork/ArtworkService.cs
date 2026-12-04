@@ -369,9 +369,12 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         }
 
         // RenderLogosAsync
-        // Logo: a colored logo is text only, so there is only ever one. A photo-filled logo takes
-        // its picture from the item's frame pool, one frame per alternate, so each choice differs;
+        // Logo: a colored logo is text only, so each design draws one. A photo-filled logo takes
+        // its picture from the item's frame pool, one frame per choice, so each choice differs;
         // with no frames it uses the series backdrop, and with neither it falls back to the color.
+        // With alternates, the slot's second and third logo designs are drawn too. Photo-filled
+        // designs share each frame, and the results are interleaved by frame so the picker shows
+        // every design's take on one frame side by side.
         private async Task<IReadOnlyList<GeneratedArtwork>> RenderLogosAsync(
             BaseItem item,
             ArtworkSubject subject,
@@ -381,13 +384,23 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             bool picking,
             CancellationToken cancellationToken)
         {
-            var settings = _configService.GetLogoForSlot(assignment);
-            if (settings.Fill != LogoFill.Photo)
+            var designs = picking
+                ? _configService.GetLogosForSlot(assignment)
+                : new[] { _configService.GetLogoForSlot(assignment) };
+
+            var perDesign = new List<List<GeneratedArtwork?>>(designs.Count);
+            foreach (var design in designs)
             {
-                return RenderLogo(subject, settings, null);
+                perDesign.Add(design.Fill == LogoFill.Photo
+                    ? new List<GeneratedArtwork?>()
+                    : new List<GeneratedArtwork?>(RenderLogo(subject, design, null)));
             }
 
-            var results = new List<GeneratedArtwork>();
+            if (!designs.Any(design => design.Fill == LogoFill.Photo))
+            {
+                return InterleaveByFrame(perDesign);
+            }
+
             var photos = 0;
             await _canvasService
                 .VisitBackdropCanvasesAsync(
@@ -399,18 +412,32 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                     photo =>
                     {
                         photos++;
-                        results.AddRange(RenderLogo(subject, settings, photo));
+                        AddPhotoLogos(subject, designs, perDesign, photo);
                     },
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            if (photos > 0)
+            if (photos == 0)
             {
-                return results;
+                using var backdrop = LoadSeriesBackdrop(subject);
+                AddPhotoLogos(subject, designs, perDesign, backdrop);
             }
 
-            using var backdrop = LoadSeriesBackdrop(subject);
-            return RenderLogo(subject, settings, backdrop);
+            return InterleaveByFrame(perDesign);
+        }
+
+        // AddPhotoLogos
+        // Draws every photo-filled design over one picture, each into its own list. A design that
+        // fails to draw gets a null, so its later frames stay in line with the other designs'.
+        private void AddPhotoLogos(ArtworkSubject subject, IReadOnlyList<LogoSettings> designs, List<List<GeneratedArtwork?>> perDesign, SKBitmap? photo)
+        {
+            for (int i = 0; i < designs.Count; i++)
+            {
+                if (designs[i].Fill == LogoFill.Photo)
+                {
+                    perDesign[i].Add(RenderLogo(subject, designs[i], photo).FirstOrDefault());
+                }
+            }
         }
 
         // LoadSeriesBackdrop

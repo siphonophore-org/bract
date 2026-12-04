@@ -35,6 +35,30 @@
   display: contents;
 }
 
+.bract-logos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-items: center;
+  padding: 1.5rem;
+  margin: 1rem 0 2rem;
+  border-radius: 0.3rem;
+  background: #141416;
+}
+
+.bract-logos p {
+  display: contents;
+}
+
+.bract-logos img {
+  display: block;
+  max-width: 100%;
+  max-height: 7rem;
+  width: auto;
+  height: auto;
+}
+
 @media screen and (max-width: 44em) {
   .bract-episodes {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -118,6 +118,28 @@ public class PosterConfigurationServiceTests
     }
 
     [Fact]
+    public void GetLogosForSlot_ListsTheExtraLogosAndSkipsDeletedOrRepeatedOnes()
+    {
+        var store = new LogoDesignStore();
+        var service = new PosterConfigurationService(NullLogger<PosterConfigurationService>.Instance, store);
+        var config = new PluginConfiguration();
+        service.Initialize(config);
+
+        var first = service.GetLogoDesigns()[0];
+        var neon = new LogoConfiguration { Name = "Neon", Settings = new LogoSettings { Effect = TextEffect.Neon } };
+        service.SaveLogoDesigns(config, new[] { first, neon });
+
+        var assignment = new SlotAssignment { DesignId = neon.Id, SecondaryDesignId = first.Id, TertiaryDesignId = Guid.NewGuid() };
+        Assert.Equal(new[] { neon.Settings, first.Settings }, service.GetLogosForSlot(assignment));
+
+        var repeated = new SlotAssignment { DesignId = neon.Id, SecondaryDesignId = neon.Id };
+        Assert.Equal(new[] { neon.Settings }, service.GetLogosForSlot(repeated));
+
+        var deletedFirst = new SlotAssignment { DesignId = Guid.NewGuid(), TertiaryDesignId = neon.Id };
+        Assert.Equal(new[] { first.Settings, neon.Settings }, service.GetLogosForSlot(deletedFirst));
+    }
+
+    [Fact]
     public void SaveLogoDesigns_PersistsAndRefreshesTheLookups()
     {
         var store = new LogoDesignStore();

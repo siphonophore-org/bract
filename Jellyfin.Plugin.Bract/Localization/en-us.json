@@ -292,6 +292,7 @@
   "OptionDeletedDesign": "Deleted design (uses the default)",
   "OptionDeletedDesignSkipped": "Deleted design (skipped)",
   "OptionDeletedLogo": "Deleted logo (uses the default)",
+  "OptionDeletedLogoSkipped": "Deleted logo (skipped)",
   "OptionDesignDefault": "Design default",
   "OptionDrawTheWholeName": "Draw the whole name",
   "OptionDropName": "Drop name",

@@ -304,6 +304,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         {
             var words = Words(text);
             var small = SmallFlags(words, art.SmallWords);
+            var linking = SmallFlags(words, true);
 
             var best = new[] { new Range(0, words.Length) };
             float bestSize = FitSize(best, words, small, probe, art.Tracking, maxWidth, maxHeight, extraHeight);
@@ -315,8 +316,8 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                 // so a name is not broken up for the sake of using the allowance.
                 for (var count = 2; count <= maxLines; count++)
                 {
-                    var candidate = art.Active
-                        ? BalancedSplit(words, small, probe, art.Tracking, count)
+                    var candidate = art.Reshapes
+                        ? BalancedSplit(words, small, linking, probe, art.Tracking, count)
                         : PlainSplit(text, words, probe, count);
 
                     if (candidate.Length < count)
@@ -365,8 +366,9 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         // Tries every way to break the words into the given number of lines and keeps the one
         // whose widest line is narrowest. A run of linking words is never broken, and a line that
         // ends on one is counted wider, so "KINGS / of the DESERT" wins over "KINGS of / the DESERT"
-        // and "KINGS of the / DESERT".
-        private static Range[] BalancedSplit(string[] words, bool[] small, SKFont probe, float tracking, int count)
+        // and "KINGS of the / DESERT". Linking words are found whether or not they are drawn small,
+        // which only changes how wide they measure.
+        private static Range[] BalancedSplit(string[] words, bool[] small, bool[] linking, SKFont probe, float tracking, int count)
         {
             if (words.Length < count)
             {
@@ -386,7 +388,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                     foreach (var range in current)
                     {
                         float width = MeasureWords(words, small, range.Start, range.Count, probe, tracking);
-                        bool endsSmall = range.Start + range.Count < words.Length && small[range.Start + range.Count - 1];
+                        bool endsSmall = range.Start + range.Count < words.Length && linking[range.Start + range.Count - 1];
                         widest = Math.Max(widest, endsSmall ? width * TrailingSmallWordPenalty : width);
                     }
 
@@ -402,7 +404,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                 // Leave at least one word for each line still to come.
                 for (int end = start + 1; end <= words.Length - (count - line - 1); end++)
                 {
-                    if (small[end - 1] && small[end])
+                    if (linking[end - 1] && linking[end])
                     {
                         continue;
                     }
@@ -444,8 +446,8 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         }
 
         // SmallFlags
-        // Which words are set small. Never the first or the last word, so a name cannot open or
-        // close on a whisper.
+        // Which words are linking words, or none when the flag is off. Never the first or the last
+        // word, so a name cannot open or close on a whisper.
         private static bool[] SmallFlags(string[] words, bool smallWords)
         {
             var flags = new bool[words.Length];

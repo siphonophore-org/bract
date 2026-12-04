@@ -1,0 +1,15 @@
+{
+  "name": "Neon Sign",
+  "description": "Spaced out capitals lit as cyan neon tubes.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Bebas Neue",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Color": "#FF4DD0E1",
+    "Effect": "Neon",
+    "LetterSpacing": 8
+  }
+}

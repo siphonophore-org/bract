@@ -1,0 +1,20 @@
+{
+  "name": "Storybook",
+  "description": "Linking words drawn small between the big ones, with a gentle bulge and a rose gradient.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Playfair Display",
+    "FontStyle": "Bold",
+    "LetterCase": "TitleCase",
+    "Fill": "Gradient",
+    "Color": "#FFFFF8E1",
+    "GradientColor": "#FFC2185B",
+    "SmallWords": true,
+    "LetterSpacing": 3,
+    "Warp": "Bulge",
+    "WarpStrength": 20,
+    "ShadowEnabled": true
+  }
+}

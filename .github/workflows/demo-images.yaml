@@ -1,8 +1,8 @@
 name: '🖼️ Render Demo Images'
 
 # Renders the images in docs/examples with the plugin's own generators and commits the ones that changed to
-# unstable. It runs when a push to unstable changes how an image is drawn, a template, or the bundled fonts,
-# and by hand from the Actions tab. A stable release takes the images with the rest of unstable.
+# unstable. It runs when a push to unstable changes how an image is drawn, a template, a logo example, or the
+# bundled fonts, and by hand from the Actions tab. A stable release takes the images with the rest of unstable.
 #
 # A push made with a workflow's own token starts no other workflow, so the commit starts no build or test run.
 # It holds images only.
@@ -18,6 +18,7 @@ on:
       - 'Jellyfin.Plugin.Bract/Assets/**'
       - 'Jellyfin.Plugin.Bract.Demo/**'
       - 'docs/examples/**/Template.json'
+      - 'docs/examples/**/Logo.json'
   workflow_dispatch:
 
 permissions:

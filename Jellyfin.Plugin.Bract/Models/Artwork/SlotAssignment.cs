@@ -23,15 +23,15 @@ namespace Jellyfin.Plugin.Bract.Models
         public Guid DesignId { get; set; }
 
         /// <summary>
-        /// Gets or sets a second poster design offered in the Edit Images picker, drawn over the same
-        /// frames as the first. Empty when there is none. Automatic generation only uses
-        /// <see cref="DesignId"/>.
+        /// Gets or sets a second design offered in the Edit Images picker: a poster design for
+        /// Primary and Thumb, drawn over the same frames as the first, or a logo design for Logo.
+        /// Empty when there is none. Automatic generation only uses <see cref="DesignId"/>.
         /// </summary>
         public Guid SecondaryDesignId { get; set; }
 
         /// <summary>
-        /// Gets or sets a third poster design offered in the Edit Images picker, drawn over the same
-        /// frames as the first. Empty when there is none.
+        /// Gets or sets a third design offered in the Edit Images picker, of the same kind as
+        /// <see cref="SecondaryDesignId"/>. Empty when there is none.
         /// </summary>
         public Guid TertiaryDesignId { get; set; }
     }

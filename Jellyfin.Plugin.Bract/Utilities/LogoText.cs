@@ -114,7 +114,7 @@ namespace Jellyfin.Plugin.Bract.Utilities
             {
                 LogoCase.Uppercase => text.ToUpperInvariant(),
                 LogoCase.Lowercase => text.ToLowerInvariant(),
-                LogoCase.TitleCase => ToTitleCase(text),
+                LogoCase.TitleCase => ToTitleCase(text, settings.SmallWords),
                 _ => text
             };
         }
@@ -193,11 +193,27 @@ namespace Jellyfin.Plugin.Bract.Utilities
         private static partial Regex RepeatedWhitespace();
 
         // ToTitleCase
-        // Capitalises the first letter of each word and lowercases the rest, so a name shouted in
-        // capitals comes back readable rather than staying shouted.
-        private static string ToTitleCase(string text)
+        // Capitalizes the first letter of each word and lowercases the rest, so a name shouted in
+        // capitals comes back readable rather than staying shouted. With small linking words, those
+        // words stay lowercase after the first word, as in "Kings of the Desert".
+        private static string ToTitleCase(string text, bool lowerLinkingWords)
         {
-            return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(text.ToLowerInvariant());
+            var titled = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(text.ToLowerInvariant());
+            if (!lowerLinkingWords)
+            {
+                return titled;
+            }
+
+            var words = titled.Split(' ');
+            for (int i = 1; i < words.Length; i++)
+            {
+                if (IsSmallWord(words[i]))
+                {
+                    words[i] = words[i].ToLowerInvariant();
+                }
+            }
+
+            return string.Join(' ', words);
         }
     }
 

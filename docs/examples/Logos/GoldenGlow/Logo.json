@@ -1,0 +1,16 @@
+{
+  "name": "Golden Glow",
+  "description": "Serif capitals in warm gold, dipped in a gentle valley, with a soft glow.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Playfair Display",
+    "FontStyle": "Bold",
+    "LetterCase": "Uppercase",
+    "Color": "#FFFFE08A",
+    "Effect": "Glow",
+    "Warp": "Valley",
+    "WarpStrength": 20
+  }
+}

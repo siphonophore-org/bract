@@ -1,6 +1,6 @@
 # Design Examples
 
-Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit.
+Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit. The [word art](#word-art) examples at the end dress the title with effects, gradients, and metallic fills across several designs. Logo designs have examples of their own in [Logo Examples](LogoExamples.md).
 
 Download a template, then import it with **Import** in the **Designs** tool. Every image below was rendered by the plugin from the same public domain frames, so what differs between them is the design and nothing else. Every template uses the bundled fonts, so an imported template draws the same on any server.
 
@@ -10,6 +10,7 @@ Download a template, then import it with **Import** in the **Designs** tool. Eve
 | [Frosted Glass](#frosted-glass) | [Bloom](#bloom) | [Brush](#brush) |
 | [Cutout](#cutout) | [Numeral](#numeral) | [Striped](#striped) |
 | [Timeline](#timeline) | [Fade](#fade) | [Logo](#logo) |
+| [Word Art](#word-art) | | |
 
 ## Standard
 
@@ -898,3 +899,180 @@ Logo poster with a "Denver Broncos" overlay and all episode details visible.
 ![Episode 10](examples/LogoGradient/Example10.png)
 </div>
 
+## Word Art
+
+Titles dressed with **Letters filled with**, **Outline**, and **Effect**, set under **Title** on any design. Each example below starts from one of the designs above, so only the lettering is new.
+
+### Neon Title
+
+Standard poster under a deep overlay, with the title lit as pink neon tubes.
+
+[Download this template](examples/WordArt/Neon/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WordArt/Neon/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WordArt/Neon/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WordArt/Neon/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WordArt/Neon/Example1.png)
+![Episode 2](examples/WordArt/Neon/Example2.png)
+![Episode 3](examples/WordArt/Neon/Example3.png)
+![Episode 4](examples/WordArt/Neon/Example4.png)
+![Episode 5](examples/WordArt/Neon/Example5.png)
+![Episode 6](examples/WordArt/Neon/Example6.png)
+![Episode 7](examples/WordArt/Neon/Example7.png)
+![Episode 8](examples/WordArt/Neon/Example8.png)
+![Episode 9](examples/WordArt/Neon/Example9.png)
+![Episode 10](examples/WordArt/Neon/Example10.png)
+</div>
+
+
+### Chrome Block
+
+Bloom poster with a chrome title standing on a deep blue extruded block.
+
+[Download this template](examples/WordArt/Extrude/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WordArt/Extrude/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WordArt/Extrude/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WordArt/Extrude/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WordArt/Extrude/Example1.png)
+![Episode 2](examples/WordArt/Extrude/Example2.png)
+![Episode 3](examples/WordArt/Extrude/Example3.png)
+![Episode 4](examples/WordArt/Extrude/Example4.png)
+![Episode 5](examples/WordArt/Extrude/Example5.png)
+![Episode 6](examples/WordArt/Extrude/Example6.png)
+![Episode 7](examples/WordArt/Extrude/Example7.png)
+![Episode 8](examples/WordArt/Extrude/Example8.png)
+![Episode 9](examples/WordArt/Extrude/Example9.png)
+![Episode 10](examples/WordArt/Extrude/Example10.png)
+</div>
+
+
+### Long Shadow Sash
+
+Crimson sash whose title casts a long, dark shadow down across the stripes.
+
+[Download this template](examples/WordArt/LongShadow/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WordArt/LongShadow/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WordArt/LongShadow/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WordArt/LongShadow/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WordArt/LongShadow/Example1.png)
+![Episode 2](examples/WordArt/LongShadow/Example2.png)
+![Episode 3](examples/WordArt/LongShadow/Example3.png)
+![Episode 4](examples/WordArt/LongShadow/Example4.png)
+![Episode 5](examples/WordArt/LongShadow/Example5.png)
+![Episode 6](examples/WordArt/LongShadow/Example6.png)
+![Episode 7](examples/WordArt/LongShadow/Example7.png)
+![Episode 8](examples/WordArt/LongShadow/Example8.png)
+![Episode 9](examples/WordArt/LongShadow/Example9.png)
+![Episode 10](examples/WordArt/LongShadow/Example10.png)
+</div>
+
+
+### Golden Glow
+
+One sided fade with a title that runs from cream to gold and glows softly.
+
+[Download this template](examples/WordArt/Glow/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WordArt/Glow/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WordArt/Glow/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WordArt/Glow/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WordArt/Glow/Example1.png)
+![Episode 2](examples/WordArt/Glow/Example2.png)
+![Episode 3](examples/WordArt/Glow/Example3.png)
+![Episode 4](examples/WordArt/Glow/Example4.png)
+![Episode 5](examples/WordArt/Glow/Example5.png)
+![Episode 6](examples/WordArt/Glow/Example6.png)
+![Episode 7](examples/WordArt/Glow/Example7.png)
+![Episode 8](examples/WordArt/Glow/Example8.png)
+![Episode 9](examples/WordArt/Glow/Example9.png)
+![Episode 10](examples/WordArt/Glow/Example10.png)
+</div>
+
+
+### Comic Title
+
+Framed poster with a comic book title: a sunset gradient, a heavy outline, and a hard drop shadow.
+
+[Download this template](examples/WordArt/HardShadow/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WordArt/HardShadow/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WordArt/HardShadow/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WordArt/HardShadow/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WordArt/HardShadow/Example1.png)
+![Episode 2](examples/WordArt/HardShadow/Example2.png)
+![Episode 3](examples/WordArt/HardShadow/Example3.png)
+![Episode 4](examples/WordArt/HardShadow/Example4.png)
+![Episode 5](examples/WordArt/HardShadow/Example5.png)
+![Episode 6](examples/WordArt/HardShadow/Example6.png)
+![Episode 7](examples/WordArt/HardShadow/Example7.png)
+![Episode 8](examples/WordArt/HardShadow/Example8.png)
+![Episode 9](examples/WordArt/HardShadow/Example9.png)
+![Episode 10](examples/WordArt/HardShadow/Example10.png)
+</div>

@@ -137,14 +137,14 @@ A page can be checked in a harness before it goes to a test server, and the docs
 
 ## Demo Render
 
-The Demo project renders every template in `docs/examples/` with the plugin's own generators and writes the images beside them. `.github/workflows/demo-images.yaml` runs it on every push to `unstable` that changes a style, a template, or the bundled fonts, and commits the images that changed to `unstable`. Start it by hand from the Actions tab to render at any other time. Run it yourself to look at a change before pushing, and leave the committing to the workflow, since a render on another system draws text a little differently.
+The Demo project renders every template in `docs/examples/` with the plugin's own generators and writes the images beside them. It draws every logo example, `docs/examples/Logos/*/Logo.json`, for four made-up show names too. The word art templates in `docs/examples/WordArt/` are not counted among any style's two examples. `.github/workflows/demo-images.yaml` runs it on every push to `unstable` that changes a style, a template, a logo example, or the bundled fonts, and commits the images that changed to `unstable`. Start it by hand from the Actions tab to render at any other time. Run it yourself to look at a change before pushing, and leave the committing to the workflow, since a render on another system draws text a little differently.
 
 ```bash
 cd Jellyfin.Plugin.Bract.Demo && dotnet run
 ```
 
 * Run it after any change to how a style draws, and look at the images that changed.
-* Every template names bundled fonts only, so the images match on any server. Never name a font a server may lack.
+* Every template and logo example names bundled fonts only, so the images match on any server. Never name a font a server may lack.
 * Run it again whenever a template or the bundled fonts change, since the docs show these images as the plugin's output.
 * Commit the images only when the change meant to alter them. Before a stable release they are committed on `unstable`, per [release.md](release.md#before-the-release).
 

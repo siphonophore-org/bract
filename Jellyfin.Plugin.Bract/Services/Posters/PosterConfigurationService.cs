@@ -254,6 +254,31 @@ namespace Jellyfin.Plugin.Bract.Services
                 : snapshot.DefaultLogo;
         }
 
+        /// <summary>
+        /// Returns every logo design a slot offers in the picker, first design first. The first
+        /// falls back to the default like <see cref="GetLogoForSlot"/>, and a second or third
+        /// design that has been deleted, or that repeats one already listed, is skipped.
+        /// </summary>
+        public IReadOnlyList<LogoSettings> GetLogosForSlot(SlotAssignment assignment)
+        {
+            var snapshot = _snapshot;
+            var logos = new List<LogoSettings> { GetLogoForSlot(assignment) };
+            if (assignment == null)
+            {
+                return logos;
+            }
+
+            foreach (var id in new[] { assignment.SecondaryDesignId, assignment.TertiaryDesignId })
+            {
+                if (id != Guid.Empty && snapshot.Logos.TryGetValue(id, out var logo) && !logos.Contains(logo))
+                {
+                    logos.Add(logo);
+                }
+            }
+
+            return logos;
+        }
+
         // EnsureDefaultDesign
         // The one default landscape design, created in memory when missing.
         private PosterConfiguration EnsureDefaultDesign(PluginConfiguration config)

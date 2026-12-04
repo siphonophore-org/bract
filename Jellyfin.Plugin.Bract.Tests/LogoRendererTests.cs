@@ -178,6 +178,22 @@ public class LogoRendererTests
     }
 
     /// <summary>
+    /// A warp alone balances the lines too, so a bent name is not broken inside its linking words
+    /// even when they are drawn full size.
+    /// </summary>
+    [Fact]
+    public void Layout_AWarpKeepsTheLinkingWordsTogether()
+    {
+        var arch = new LogoWordArt(0f, false, LogoWarp.Arch, 0.25f);
+        var lines = LogoRenderer.Layout(new LogoLines("Kings of the Desert", null, false), SKTypeface.Default, 300f, 400f, 2, 0.45f, arch);
+
+        Assert.Equal(2, lines.Count);
+        Assert.Equal("Kings", lines[0].Text);
+        Assert.Equal("of the Desert", lines[1].Text);
+        Assert.All(lines, line => Assert.True(line.Small == null || !line.Small.Contains(true)));
+    }
+
+    /// <summary>
     /// Every effect, warp, and fill renders a logo, so no combination leaves an item without one.
     /// </summary>
     [Theory]

@@ -1,0 +1,20 @@
+{
+  "name": "Sunset Arch",
+  "description": "An arched name in a sunset gradient with a heavy outline.",
+  "author": "Joseph Kribs",
+  "version": "12.4.0.0",
+  "createdDate": "2026-12-04T00:00:00.000Z",
+  "settings": {
+    "FontFamily": "Anton",
+    "FontStyle": "Normal",
+    "LetterCase": "Uppercase",
+    "Fill": "Gradient",
+    "Color": "#FFFFE082",
+    "GradientColor": "#FFFF6F00",
+    "OutlineEnabled": true,
+    "OutlineColor": "#FF1A0E00",
+    "OutlineWidth": 5,
+    "Warp": "Arch",
+    "WarpStrength": 30
+  }
+}
