@@ -124,24 +124,6 @@
                                 </div>
                             </div>
 
-                            <div class="stolon-indent" data-style-group id="logoOptions">
-                                <div class="inputContainer">
-                                    <label for="selectLogoAlignment"></label>
-                                    <select is="emby-select" id="selectLogoAlignment" data-setting="LogoAlignment" data-default="Center"></select>
-                                    <div class="fieldDescription"></div>
-                                </div>
-                                <div class="inputContainer">
-                                    <label for="selectLogoPosition"></label>
-                                    <select is="emby-select" id="selectLogoPosition" data-setting="LogoPosition" data-default="Center"></select>
-                                    <div class="fieldDescription"></div>
-                                </div>
-                                <div class="inputContainer">
-                                    <label for="txtLogoHeight"></label>
-                                    <input is="emby-input" type="number" id="txtLogoHeight" min="1.0" max="100.0" data-setting="LogoHeight" data-type="number" />
-                                    <div class="fieldDescription"></div>
-                                </div>
-                            </div>
-
                         </div>
                     </div>
 
@@ -242,6 +224,54 @@
                                         <input type="hidden" id="txtOverlaySecondaryColor" data-setting="OverlaySecondaryColor" data-fallback="#66000000" />
                                     </div>
                                     <div id="descOverlaySecondaryColor" class="fieldDescription" data-str-opacity="HelpGradientEndOpacity" data-str="HelpGradientEndColor">ARGB hex color for the gradient end.</div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Logo -->
+                    <div class="stolon-collapsible-section">
+                        <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" aria-controls="logoContent" data-target="logoContent">
+                            <span class="stolon-collapsible-tile" aria-hidden="true"><span class="material-icons">branding_watermark</span></span>
+                            <span class="stolon-collapsible-title" data-str="Logo">Logo</span>
+                            <span class="stolon-collapsible-icon"></span>
+                        </button>
+                        <div id="logoContent" class="stolon-collapsible-content stolon-collapsed">
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkShowLogo" data-setting="ShowLogo" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription"></div>
+                            </div>
+
+                            <div id="logoOptions" class="stolon-indent">
+                                <div class="inputContainer">
+                                    <label for="selectLogoPosition"></label>
+                                    <select is="emby-select" id="selectLogoPosition" data-setting="LogoPosition" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectLogoAlignment"></label>
+                                    <select is="emby-select" id="selectLogoAlignment" data-setting="LogoAlignment" data-default="Center"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtLogoHeight"></label>
+                                    <input is="emby-input" type="number" id="txtLogoHeight" min="1.0" max="100.0" data-setting="LogoHeight" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectLogoFallback"></label>
+                                    <select is="emby-select" id="selectLogoFallback" data-setting="LogoFallback" data-default="Text"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div id="logoTextDesignField" class="inputContainer stolon-indent">
+                                    <label for="selectLogoTextDesign"></label>
+                                    <select is="emby-select" id="selectLogoTextDesign" data-setting="LogoTextDesign"></select>
+                                    <div class="fieldDescription"></div>
                                 </div>
                             </div>
 

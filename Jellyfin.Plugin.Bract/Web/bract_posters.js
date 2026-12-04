@@ -16,6 +16,7 @@ import {
     pickJsonFile,
     promptSidecar,
     promptName,
+    sameId,
     t,
     withLanguage
 } from './configurationpage?name=bract_shared.js';
@@ -51,12 +52,70 @@ function build(view) {
         // stored value would look like an option that no longer exists. The fonts are read on
         // every load, so a font uploaded in Settings is offered here.
         load: function () {
-            Promise.all([loadStaticData(), loadFontFamilies(fontSelects())]).then(loadConfig);
+            Promise.all([loadStaticData(), loadFontFamilies(fontSelects()), loadLogoDesigns()]).then(loadConfig);
         }
     });
     var shared = page.shared;
 
     var colorFields = [];
+
+    var logoDesigns = [];
+
+    // loadLogoDesigns
+    // Reads the logo designs a text logo can be drawn with. They are read on every load, so a logo design added in Logos is offered here.
+    //
+    // Output
+    // [Promise]: Resolves once read. A failed read leaves the list empty rather than stopping the page.
+    function loadLogoDesigns() {
+        return ApiClient.ajax({
+            type: 'GET',
+            url: ApiClient.getUrl('Bract/Logos'),
+            dataType: 'json'
+        }).then(function (logos) {
+            logoDesigns = logos || [];
+        }).catch(function (error) {
+            console.error('Error loading logo designs:', error);
+            logoDesigns = [];
+        });
+    }
+
+    // fillLogoTextDesigns
+    // Lists the logo designs in the text logo field, with a removed one kept on screen as such, and selects the stored one. An empty value selects the first, which is the one the server uses.
+    //
+    // Inputs
+    // currentId [string]: The stored logo design id.
+    function fillLogoTextDesigns(currentId) {
+        var select = view.querySelector('#selectLogoTextDesign');
+        select.innerHTML = '';
+
+        var exists = logoDesigns.some(function (l) { return sameId(l.Id, currentId); });
+        var options = logoDesigns.map(function (l) { return { value: l.Id, label: l.Name || t.tr('UnnamedLogo') }; });
+        if (!exists && currentId && !sameId(currentId, EMPTY_GUID)) {
+            options.unshift({ value: currentId, label: t.tr('OptionDeletedLogo') });
+        }
+
+        options.forEach(function (option) {
+            var el = document.createElement('option');
+            el.value = option.value;
+            el.textContent = option.label;
+            select.appendChild(el);
+        });
+
+        var match = options.find(function (o) { return sameId(o.value, currentId); });
+        select.value = match ? match.value : (options[0] ? options[0].value : '');
+    }
+
+    // upgradeLogoStyle
+    // Turns settings made with the old Logo style, such as an imported template, into Standard with the logo shown and the name as text when there is none, as the server does for stored designs.
+    //
+    // Inputs
+    // settings [object]: A design's settings, changed in place.
+    function upgradeLogoStyle(settings) {
+        if (!settings || settings.PosterStyle !== 'Logo') return;
+        settings.PosterStyle = 'Standard';
+        settings.ShowLogo = true;
+        settings.LogoFallback = 'Text';
+    }
 
     // fontSelects
     // The title and subtitle font family selects.
@@ -179,6 +238,8 @@ function build(view) {
                 }
             } else if (el.getAttribute('data-type') === 'number') {
                 el.value = val || 0;
+            } else if (key === 'LogoTextDesign') {
+                fillLogoTextDesigns(val || EMPTY_GUID);
             } else if (el.tagName === 'SELECT') {
                 applySelectValue(el, val);
             } else {
@@ -327,6 +388,8 @@ function build(view) {
                 shared.setStatus('designStatus', t.tr('ErrorImportNoSettings'), true);
                 return;
             }
+
+            upgradeLogoStyle(template.settings);
 
             promptName(t.tr('HeaderImportDesign'), template.name || t.tr('DefaultImportedDesignName'), '', function (name) { return checkName(name); }).then(function (name) {
                 if (!name) return;
@@ -571,6 +634,8 @@ function build(view) {
     // The effects drawn in the effect color. A glow and neon are drawn in the text color.
     var EFFECTS_WITH_COLOR = ['HardShadow', 'LongShadow', 'Extrude'];
 
+    var EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
+
     // shapeText
     // Each shape's name and the label of its preview.
     //
@@ -748,8 +813,15 @@ function build(view) {
             var lower = line.toLowerCase();
             shared.setVisible(lower + 'GradientEnd', view.querySelector('#select' + line + 'Fill').value === 'Gradient');
             shared.bindReveal('chk' + line + 'Outline', lower + 'OutlineOptions');
-            shared.setVisible(lower + 'EffectColor', EFFECTS_WITH_COLOR.indexOf(view.querySelector('#select' + line + 'Effect').value) !== -1);
+            // Cutout letters are holes with no color of their own, so every effect there is drawn in the effect color.
+            var effect = view.querySelector('#select' + line + 'Effect').value;
+            var cutLetters = line === 'Secondary' && posterStyle === 'Cutout';
+            shared.setVisible(lower + 'EffectColor', cutLetters ? effect !== 'None' : EFFECTS_WITH_COLOR.indexOf(effect) !== -1);
         });
+
+        // The logo's placement and fallback show once the logo is on, and the text logo design only when the fallback is text.
+        shared.bindReveal('chkShowLogo', 'logoOptions');
+        shared.setVisible('logoTextDesignField', view.querySelector('#selectLogoFallback').value === 'Text');
 
         updatePaletteMode();
         disableHiddenFields(view.querySelector('#BractPostersForm'));
@@ -821,7 +893,9 @@ function build(view) {
         // Controls that affect visibility
         var visibilityControls = [
             '#selectPosterStyle', '#chkShowPrimary', '#chkShowSecondary', '#selectCanvasSource',
-            '#selectPosterFill', '#selectOverlayGradient',
+            '#selectPosterFill', '#selectOverlayGradient', '#chkShowLogo', '#selectLogoFallback',
+            '#selectPrimaryFill', '#selectSecondaryFill', '#chkPrimaryOutline', '#chkSecondaryOutline',
+            '#selectPrimaryEffect', '#selectSecondaryEffect',
             '#chkSecondaryUseCustomFont', '#chkPrimaryUseCustomFont', '#chkPaletteDerivedColors'
         ];
         visibilityControls.forEach(function (selector) {

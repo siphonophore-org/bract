@@ -113,9 +113,28 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // MeasureTypography
-        // The title rides the sash, which is the design itself rather than a block laid over it.
-        protected override SKRect MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
-            => SKRect.Empty;
+        // The sash the title rides, from its top pinstripe to its bottom one across the whole
+        // tilt, and the corner the code takes when the title is on the sash.
+        protected override IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
+            ArgumentNullException.ThrowIfNull(subject);
+            ArgumentNullException.ThrowIfNull(settings);
+
+            var unit = SizeUnit(width, height);
+            var halfThickness = (unit * BandHeightRatio / 2f) + (unit * PinstripeGapRatio) + (unit * PinstripeHeightRatio);
+            var tilt = Math.Abs(BandAngleDegrees) * MathF.PI / 180f;
+            var halfExtent = (halfThickness / MathF.Cos(tilt)) + (width / 2f * MathF.Tan(tilt));
+            var bandCenterY = height * BandCenterYRatio;
+            yield return new SKRect(0f, bandCenterY - halfExtent, width, bandCenterY + halfExtent);
+
+            var code = subject.SecondaryShort;
+            if (ShowsPrimary(settings, subject) && ShowsSecondary(settings, subject) && code.Length > 0)
+            {
+                var safeArea = GetSafeAreaBounds(width, height, settings);
+                using var style = CreateSecondaryStyle(settings, unit, SKTextAlign.Right);
+                yield return new SKRect(safeArea.Right - style.MeasureWidth(code), safeArea.Top, safeArea.Right, safeArea.Top + style.LineBox);
+            }
+        }
 
         // RenderTypography
         // Draws the title along the sash and the code in the top-right corner. When there is no

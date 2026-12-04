@@ -1,6 +1,6 @@
 # Poster Styles
 
-Each design uses one of these styles. For the full set of worked examples and downloadable templates, see [Design Examples](EXAMPLES.md).
+Each design uses one of these styles, and any of them can show the item's logo, or its name as a text logo when it has none. For the full set of worked examples and downloadable templates, see [Design Examples](EXAMPLES.md).
 
 ## Standard Style
 A full frame with the title and an optional season and episode code at the bottom.
@@ -34,13 +34,6 @@ Decorative frame borders with the title and an optional subtitle.
 | Example 1 | Example 2 | Example 3 |
 |-----------|-----------|-----------|
 | ![Frame Example 1](examples/Frame/Example1.png) | ![Frame Example 2](examples/Frame/Example2.png) | ![Frame Example 3](examples/Frame/Example3.png) |
-
-## Logo Style
-Posters built around the item's logo, with an optional title and subtitle.
-
-| Example 1 | Example 2 | Example 3 |
-|-----------|-----------|-----------|
-| ![Logo Example 1](examples/Logo/Example1.png) | ![Logo Example 2](examples/Logo/Example2.png) | ![Logo Example 3](examples/Logo/Example3.png) |
 
 ## Numeral Style
 Roman numeral episode numbers with optional overlapping title.

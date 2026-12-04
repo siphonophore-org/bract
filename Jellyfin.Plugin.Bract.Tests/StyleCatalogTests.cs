@@ -17,7 +17,7 @@ public class StyleCatalogTests
     [Fact]
     public void EveryStyleHasItsOwnGenerator()
     {
-        foreach (var style in Enum.GetValues<PosterStyle>())
+        foreach (var style in PosterStyles.Offered)
         {
             var generator = PreviewService.CreateGenerator(style, NullLoggerFactory.Instance);
 
@@ -30,7 +30,7 @@ public class StyleCatalogTests
     {
         var catalog = PreviewService.GetStyleCatalog();
 
-        Assert.Equal(Enum.GetValues<PosterStyle>().Length, catalog.Count);
+        Assert.Equal(PosterStyles.Offered.Count, catalog.Count);
         Assert.Equal(catalog.Count, catalog.Select(g => g.Style).Distinct().Count());
     }
 

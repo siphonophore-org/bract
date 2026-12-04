@@ -31,28 +31,29 @@ A translucent color layer applied over the canvas to enhance text readability an
 - Applied uniformly across the entire poster surface or use two colors blurred together
 - Optional **Palette colors**, which sample the overlay color from the dominant color of each frame and keep only the configured opacity
 
-## Layer 3: Graphics (Static Images)
+## Layer 3: Graphics (Logo and Static Images)
 
-Optional static graphic overlays positioned above the canvas but below text elements.
+The item's logo when the design shows it, then an optional static graphic, both above the canvas and below the text.
 
 **Capabilities:**
 
+- The logo selected for the item, its season, or its series, placed in the largest space the text leaves clear for its shape, or the item's name drawn with a logo design when there is none
+- A static graphic that steps aside from the text and the logo
 - User configurable file path for custom graphics
 - Automatic sizing and positioning within safe area boundaries
 - Supports PNG, JPG, and WEBP formats
 - Maintains aspect ratio while fitting within poster constraints
 
-## Layer 4: Typography (Text and Logos)
+## Layer 4: Typography (Text)
 
-The top layer containing all text elements, the subtitle, and logos.
+The top layer containing the title, the subtitle, and every other text element.
 
 **Elements:**
 
 - The subtitle, which is an episode's season and episode numbers, a season's label, or a film's year
 - The title, drawn in an uploaded, bundled, or installed font, with automatic wrapping and configurable handling for names too long to fit
-- The logo selected for the item, its season, or its series, with configurable positioning
 - Style specific typography, such as Roman numerals and cutout text
-- Drop shadows and contrasting outlines for enhanced readability
+- Drop shadows and contrasting outlines for enhanced readability, and word art on every line: gradient and metallic fills, outlines, and shadow, extrude, glow, and neon effects
 - A **Text position** setting that moves the title and subtitle to the top, center, or bottom on every style whose text is a block laid over the image
 
 ## Rendering Pipeline

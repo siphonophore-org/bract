@@ -45,6 +45,9 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Grid | A canvas tiled from several frames | `CanvasSource.Grid` | Collage, mosaic |
 | Overlay | The color washed over the canvas | `OverlayColor` | Tint, filter |
 | Palette colors | Takes the overlay colors from each image instead of the chosen ones | `PaletteDerivedColors` | Palette-derived, auto color |
+| Show the logo | Draws the item's logo on a design, in the space the text leaves. Any style can show it | `ShowLogo` | Logo style, logo poster |
+| When there is no logo | What a design shows in the logo's place for an item with no logo, nothing or a text logo | `LogoFallback` | Logo fallback, missing logo |
+| Text logo design | The logo design from **Logos** that draws the name when an item has no logo | `LogoTextDesign` | Fallback logo, text logo style |
 | Static graphic | An image file drawn on every poster of a design | `GraphicPath` | Watermark, overlay image |
 | Title | The item's own name, the large line | `ShowPrimary`, `Primary*` | Primary text, heading |
 | Subtitle | The smaller line, such as S01E05 or SEASON 2 | `ShowSecondary`, `Secondary*` | Secondary text, episode info |
@@ -65,7 +68,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Color from | Where a color fill takes its color, the chosen color, the item's own art, or a palette picked by name | `LogoColorSource` | Color mode, sampling |
 | Word art | The warp, letter spacing, small linking words, and effect that dress a logo's lettering | `LogoWordArt`, `Lettering` | Styling, text art, FX |
 | Warp | How a logo's lettering bends, such as Arch or Wave | `LogoWarp`, `PathWarp` | Shape, curve, bend |
-| Effect | A shadow, extrude, glow, or neon drawn with a logo's letters or a design's title or subtitle | `TextEffect` | Filter, decoration |
+| Effect | A shadow, extrude, glow, or neon drawn with a logo's letters, a design's title or subtitle, or Cutout's cut letters | `TextEffect` | Filter, decoration |
 | Small linking words | Words such as of and the, set small between the main words of a name | `SmallWords` | Stop words, minor words |
 | Picked by name | A warp or palette chosen from the name, the same every time that name is drawn | `NamePicks` | Random, auto |
 

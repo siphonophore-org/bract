@@ -37,6 +37,20 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         /// <summary>The subtitle color.</summary>
         public const string SecondaryFontColor = "SecondaryFontColor";
 
+        // SecondaryFill, SecondaryGradientColor, SecondaryOutline, SecondaryOutlineColor,
+        // SecondaryOutlineWidth
+        // The subtitle's word art that fills or edges solid letters. Hidden on a design whose
+        // subtitle letters are cut out of the overlay rather than drawn.
+        public const string SecondaryFill = "SecondaryFill";
+
+        public const string SecondaryGradientColor = "SecondaryGradientColor";
+
+        public const string SecondaryOutline = "SecondaryOutline";
+
+        public const string SecondaryOutlineColor = "SecondaryOutlineColor";
+
+        public const string SecondaryOutlineWidth = "SecondaryOutlineWidth";
+
         // LoneLineFollowsTitle
         // What a framed design does when the item carries only one of its two lines.
         public const string LoneLineFollowsTitle = "LoneLineFollowsTitle";
@@ -71,13 +85,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         public const string CutoutBorder = "CutoutBorder";
 
         /// <summary>The logo's vertical placement.</summary>
-        public const string LogoPosition = "LogoPosition";
 
         /// <summary>The logo's horizontal placement.</summary>
-        public const string LogoAlignment = "LogoAlignment";
 
         /// <summary>The logo's height.</summary>
-        public const string LogoHeight = "LogoHeight";
 
         /// <summary>
         /// Gets the rules that apply to a style which draws none of the style-specific elements:
@@ -97,10 +108,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             {
                 [LoneLineFollowsTitle] = PosterSettingState.Hidden,
                 [CutoutType] = PosterSettingState.Hidden,
-                [CutoutBorder] = PosterSettingState.Hidden,
-                [LogoPosition] = PosterSettingState.Hidden,
-                [LogoAlignment] = PosterSettingState.Hidden,
-                [LogoHeight] = PosterSettingState.Hidden
+                [CutoutBorder] = PosterSettingState.Hidden
             };
 
             if (overrides != null)

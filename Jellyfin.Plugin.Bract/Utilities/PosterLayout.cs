@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using SkiaSharp;
 
 namespace Jellyfin.Plugin.Bract.Utilities;
@@ -7,11 +9,11 @@ namespace Jellyfin.Plugin.Bract.Utilities;
 /// What the layers of one poster have already claimed, so a later one can keep out of the way.
 /// </summary>
 /// <remarks>
-/// The canvas and the overlay cover the whole frame and claim nothing. Everything drawn on top of
-/// them — text, a logo, a graphic, the shape a design cuts out of its overlay — competes for the
-/// same space, and each used to place itself without knowing where the others had gone. The text is
+/// The canvas and the overlay cover the whole frame and claim nothing, apart from a panel of
+/// artwork a design sets into its canvas. Everything drawn on top of them, such as text, a logo, a
+/// graphic, or the shape a design cuts out of its overlay, competes for the same space. The text is
 /// measured before anything is drawn and claims its area first, because it is the one element a
-/// poster cannot afford to lose.
+/// poster cannot afford to lose. The logo comes next, then the graphic.
 /// </remarks>
 public sealed class PosterLayout
 {
@@ -83,4 +85,53 @@ public sealed class PosterLayout
 
         return area;
     }
+
+    /// <summary>
+    /// The clear part of the bounds that holds the largest box of the given aspect, width over
+    /// height, with nothing claimed inside it. Of two areas that hold the same box, the larger is
+    /// kept, so the box has room to move. Empty when every part of the bounds is claimed.
+    /// </summary>
+    public SKRect LargestClearArea(SKRect bounds, float aspect)
+    {
+        var blocking = _claimed.Where(claim => claim.IntersectsWith(bounds)).ToList();
+        var xs = Edges(bounds.Left, bounds.Right, blocking.SelectMany(claim => new[] { claim.Left, claim.Right }));
+        var ys = Edges(bounds.Top, bounds.Bottom, blocking.SelectMany(claim => new[] { claim.Top, claim.Bottom }));
+        var safeAspect = aspect > 0f ? aspect : 1f;
+
+        var best = SKRect.Empty;
+        var bestFit = 0f;
+        for (var left = 0; left < xs.Count; left++)
+        {
+            for (var right = left + 1; right < xs.Count; right++)
+            {
+                for (var top = 0; top < ys.Count; top++)
+                {
+                    for (var bottom = top + 1; bottom < ys.Count; bottom++)
+                    {
+                        var area = new SKRect(xs[left], ys[top], xs[right], ys[bottom]);
+                        if (blocking.Any(claim => claim.IntersectsWith(area)))
+                        {
+                            break;
+                        }
+
+                        var fit = Math.Min(area.Height, area.Width / safeAspect);
+                        if (fit > bestFit + 0.5f || (fit > bestFit - 0.5f && Size(area) > Size(best)))
+                        {
+                            best = area;
+                            bestFit = Math.Max(fit, bestFit);
+                        }
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    // Edges
+    // The bounds' own edges and every claimed edge inside them, in order.
+    private static List<float> Edges(float start, float end, IEnumerable<float> claimed) =>
+        claimed.Where(edge => edge > start && edge < end).Append(start).Append(end).Distinct().OrderBy(edge => edge).ToList();
+
+    private static float Size(SKRect area) => area.Width * area.Height;
 }

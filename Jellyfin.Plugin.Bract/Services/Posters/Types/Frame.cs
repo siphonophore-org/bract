@@ -70,18 +70,48 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         {
         }
 
+        // MeasureTypography
+        // The two border edges the lines are set into, each across the whole frame, since the
+        // border opens around the line and runs on either side of it.
+        protected override IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
+            var safeArea = GetSafeAreaBounds(width, height, settings);
+            var (topInfo, bottomInfo) = SetLines(null, subject, settings, width, height);
+            foreach (var info in new[] { topInfo, bottomInfo })
+            {
+                if (info.HasValue)
+                {
+                    yield return new SKRect(safeArea.Left, info.Value.Y, safeArea.Right, info.Value.Y + info.Value.Height);
+                }
+            }
+        }
+
         // RenderTypography
         // Renders the title and the subtitle set into the frame's edges, and the border itself,
         // which closes over any edge with no text in it. The title takes the edge the design asks
         // for and the subtitle takes the other.
         protected override void RenderTypography(SKCanvas skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
+            ArgumentNullException.ThrowIfNull(skCanvas);
+            ArgumentNullException.ThrowIfNull(settings);
+
+            var unit = SizeUnit(width, height);
+            var safeArea = GetSafeAreaBounds(width, height, settings);
+            var (topInfo, bottomInfo) = SetLines(skCanvas, subject, settings, width, height);
+
+            DrawFrameBorder(skCanvas, safeArea, topInfo, bottomInfo, GetElementSpacing(settings, unit), unit);
+        }
+
+        // SetLines
+        // Lays out the title and the subtitle in their edges, drawing them when given a canvas,
+        // and returns the extent of the line in each edge.
+        private (TextInfo? Top, TextInfo? Bottom) SetLines(SKCanvas? skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(settings);
 
             var unit = SizeUnit(width, height);
             var safeArea = GetSafeAreaBounds(width, height, settings);
-            float spacing = GetElementSpacing(settings, unit);
 
             var showPrimary = ShowsPrimary(settings, subject);
             var showSecondary = ShowsSecondary(settings, subject);
@@ -117,7 +147,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 }
             }
 
-            DrawFrameBorder(skCanvas, safeArea, topInfo, bottomInfo, spacing, unit);
+            return (topInfo, bottomInfo);
         }
 
         // ResolveEdges
@@ -141,7 +171,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // DrawPrimaryLine
         // Draws the uppercase title into the top or bottom edge of the safe area and returns its
         // extent. Null when the long title handling drops a title that does not fit.
-        private static TextInfo? DrawPrimaryLine(SKCanvas canvas, string title, PosterSettings config, int unit, SKRect safeArea, bool atBottom)
+        private static TextInfo? DrawPrimaryLine(SKCanvas? canvas, string title, PosterSettings config, int unit, SKRect safeArea, bool atBottom)
         {
             using var style = CreatePrimaryStyle(config, unit);
 
@@ -157,7 +187,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 ? safeArea.Bottom - padding - blockHeight
                 : safeArea.Top + padding;
 
-            style.DrawLines(canvas, lines, safeArea.MidX, top + style.Ascent);
+            if (canvas != null)
+            {
+                style.DrawLines(canvas, lines, safeArea.MidX, top + style.Ascent);
+            }
 
             return new TextInfo
             {
@@ -170,7 +203,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
         // DrawSecondaryLine
         // Draws the subtitle into whichever edge the title did not take, and returns its extent.
-        private static TextInfo DrawSecondaryLine(SKCanvas canvas, string label, string shortLabel, PosterSettings config, int unit, SKRect safeArea, bool atBottom)
+        private static TextInfo DrawSecondaryLine(SKCanvas? canvas, string label, string shortLabel, PosterSettings config, int unit, SKRect safeArea, bool atBottom)
         {
             using var style = CreateSecondaryStyle(config, unit);
             var padding = unit * TextPaddingRatio;
@@ -182,7 +215,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             if (!atBottom)
             {
                 var top = safeArea.Top + padding;
-                DrawFittedLine(canvas, style, label, safeArea.MidX, top + style.Ascent, maxWidth, config.LongSubtitleHandling, shortLabel);
+                if (canvas != null)
+                {
+                    DrawFittedLine(canvas, style, label, safeArea.MidX, top + style.Ascent, maxWidth, config.LongSubtitleHandling, shortLabel);
+                }
 
                 return new TextInfo
                 {
@@ -194,7 +230,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             }
 
             var bottom = safeArea.Bottom - padding;
-            DrawFittedLine(canvas, style, label, safeArea.MidX, bottom - style.Descent, maxWidth, config.LongSubtitleHandling, shortLabel);
+            if (canvas != null)
+            {
+                DrawFittedLine(canvas, style, label, safeArea.MidX, bottom - style.Descent, maxWidth, config.LongSubtitleHandling, shortLabel);
+            }
 
             return new TextInfo
             {

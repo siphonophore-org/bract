@@ -209,6 +209,12 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             return GridComposer.Compose(frames, baseImage.Width, baseImage.Height, gap);
         }
 
+        /// <summary>
+        /// Gets or sets where the posters drawn here look up a text logo's design. Unset, they use
+        /// the server's logo designs. The demo images set it, since they draw with no server.
+        /// </summary>
+        public Func<Guid, LogoSettings>? LogoDesigns { get; set; }
+
         // RenderPoster
         // Shared render path: adjusts the design for its shape, crops the base image, selects the
         // style's generator, and returns the encoded poster. Both the live preview and the offline
@@ -234,7 +240,13 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 subject.VideoMetadata.VideoWidth = canvas.Width;
                 subject.VideoMetadata.VideoHeight = canvas.Height;
 
-                return CreateGeneratorFor(adjusted).Generate(canvas, subject, adjusted);
+                var generator = CreateGeneratorFor(adjusted);
+                if (LogoDesigns != null && generator is BasePosterGenerator drawn)
+                {
+                    drawn.LogoDesigns = LogoDesigns;
+                }
+
+                return generator.Generate(canvas, subject, adjusted);
             }
             finally
             {
@@ -345,7 +357,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // description and shapes instead of keeping a duplicate copy.
         public static IReadOnlyList<IPosterGenerator> GetStyleCatalog()
         {
-            return Enum.GetValues<PosterStyle>()
+            return PosterStyles.Offered
                 .Select(style => CreateGenerator(style, NullLoggerFactory.Instance))
                 .ToList();
         }

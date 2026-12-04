@@ -50,28 +50,35 @@ public class TemplateCoverageTests
         throw new DirectoryNotFoundException("Could not locate docs/examples above the test assembly.");
     }
 
-    // The folder holding the word art examples. They show off lettering across several styles, so
-    // they are not counted among any style's own pair.
-    private const string WordArtFolder = "WordArt";
+    // Examples kept in a folder of their own, such as WordArt, show off one thing across several
+    // styles, so they are not counted among any style's own pair. A style's pair sits directly in
+    // docs/examples.
+    private const string WordArtGroup = "WordArt";
 
-    private static IEnumerable<(string Name, JsonElement Settings)> Templates() => Read("Template.json", wordArt: null);
+    private const string LogoGroup = "WithLogo";
 
-    private static IEnumerable<(string Name, JsonElement Settings)> StyleTemplates() => Read("Template.json", wordArt: false);
+    private static IEnumerable<(string Name, JsonElement Settings)> Templates() => Read("Template.json", _ => true);
 
-    private static IEnumerable<(string Name, JsonElement Settings)> WordArtTemplates() => Read("Template.json", wordArt: true);
+    private static IEnumerable<(string Name, JsonElement Settings)> StyleTemplates() => Read("Template.json", group => group == null);
 
-    private static IEnumerable<(string Name, JsonElement Settings)> LogoExamples() => Read("Logo.json", wordArt: null);
+    private static IEnumerable<(string Name, JsonElement Settings)> WordArtTemplates() => Read("Template.json", group => group == WordArtGroup);
+
+    private static IEnumerable<(string Name, JsonElement Settings)> LogoTemplates() => Read("Template.json", group => group == LogoGroup);
+
+    private static IEnumerable<(string Name, JsonElement Settings)> LogoExamples() => Read("Logo.json", _ => true);
 
     // Read
-    // Every example file of one name, with its folder's name and its settings. With wordArt set,
-    // only the examples in, or only those outside, the word art folder.
-    private static IEnumerable<(string Name, JsonElement Settings)> Read(string fileName, bool? wordArt)
+    // Every example file of one name, with its folder's name and its settings, for the groups the
+    // filter keeps. A style's own pair has no group.
+    private static IEnumerable<(string Name, JsonElement Settings)> Read(string fileName, Func<string?, bool> keep)
     {
-        foreach (var file in Directory.GetFiles(ExamplesDirectory(), fileName, SearchOption.AllDirectories))
+        var root = ExamplesDirectory();
+        foreach (var file in Directory.GetFiles(root, fileName, SearchOption.AllDirectories))
         {
             var folder = Path.GetDirectoryName(file)!;
-            var inWordArt = string.Equals(Path.GetFileName(Path.GetDirectoryName(folder)), WordArtFolder, StringComparison.Ordinal);
-            if (wordArt.HasValue && wordArt.Value != inWordArt)
+            var parent = Path.GetDirectoryName(folder)!;
+            var group = Path.GetFullPath(parent) == Path.GetFullPath(root) ? null : Path.GetFileName(parent);
+            if (!keep(group))
             {
                 continue;
             }
@@ -151,7 +158,7 @@ public class TemplateCoverageTests
             .GroupBy(t => t.Settings.GetProperty("PosterStyle").GetString(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key!, g => g.Count(), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var style in Enum.GetNames<PosterStyle>())
+        foreach (var style in PosterStyles.Offered.Select(s => s.ToString()))
         {
             counts.TryGetValue(style, out var count);
             Assert.True(count == 2, $"The {style} style has {count} example templates; it should have exactly 2.");
@@ -252,6 +259,37 @@ public class TemplateCoverageTests
         foreach (var warp in Enum.GetNames<LogoWarp>().Where(w => w != nameof(LogoWarp.None)))
         {
             Assert.True(warps.Contains(warp), $"No logo example uses the {warp} warp.");
+        }
+    }
+
+    /// <summary>
+    /// The logo examples each show the logo, on more than one style, and one draws the name as a
+    /// text logo for a show with no logo of its own.
+    /// </summary>
+    [Fact]
+    public void LogoExamplesShowTheLogoOnSeveralStyles()
+    {
+        var examples = LogoTemplates().ToList();
+
+        Assert.NotEmpty(examples);
+        Assert.All(examples, e => Assert.True(e.Settings.GetProperty("ShowLogo").GetBoolean(), $"{e.Name} does not show the logo."));
+        Assert.True(Values(examples, "PosterStyle").Count > 1, "The logo examples all use one style.");
+
+        var withoutLogo = Directory.GetFiles(Path.Combine(ExamplesDirectory(), LogoGroup), "Template.json", SearchOption.AllDirectories)
+            .Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement)
+            .Count(root => root.TryGetProperty("withoutLogo", out var value) && value.GetBoolean());
+        Assert.Equal(1, withoutLogo);
+    }
+
+    /// <summary>No template uses the Logo style, which is kept only so older designs read.</summary>
+    [Fact]
+    public void NoTemplateUsesTheOldLogoStyle()
+    {
+        foreach (var (name, settings) in Templates())
+        {
+            Assert.False(
+                string.Equals(settings.GetProperty("PosterStyle").GetString(), nameof(PosterStyle.Logo), StringComparison.OrdinalIgnoreCase),
+                $"{name} still uses the Logo style.");
         }
     }
 }

@@ -85,6 +85,21 @@ namespace Jellyfin.Plugin.Bract.Models
         [Display(Name = TranslationKeys.LabelOutline, Description = TranslationKeys.CutoutBorderHelp)]
         public bool CutoutBorder { get; set; } = true;
 
+        /// <summary>Gets or sets a value indicating whether the item's logo is drawn on the poster.</summary>
+        [Display(Name = TranslationKeys.LabelShowTheLogo, Description = TranslationKeys.ShowLogoHelp)]
+        public bool ShowLogo { get; set; }
+
+        /// <summary>Gets or sets what is drawn in the logo's place when the item has no logo.</summary>
+        [Display(Name = TranslationKeys.LabelWhenThereIsNoLogo, Description = TranslationKeys.LogoFallbackHelp)]
+        public LogoFallback LogoFallback { get; set; } = LogoFallback.Text;
+
+        /// <summary>
+        /// Gets or sets the logo design, from the Logos tool, that draws the name when the item has
+        /// no logo. Empty, or a design that has been removed, uses the first logo design.
+        /// </summary>
+        [Display(Name = TranslationKeys.LabelTextLogoDesign, Description = TranslationKeys.TextLogoDesignHelp)]
+        public System.Guid LogoTextDesign { get; set; }
+
         [Display(Name = TranslationKeys.LabelLogoPosition, Description = TranslationKeys.LogoPositionHelp)]
         public Position LogoPosition { get; set; } = Position.Center;
 
@@ -266,6 +281,24 @@ namespace Jellyfin.Plugin.Bract.Models
         public PosterSettings Clone()
         {
             return (PosterSettings)MemberwiseClone();
+        }
+
+        /// <summary>
+        /// Turns a design saved with the old Logo style into Standard with the logo shown and the
+        /// name as text when there is none, which is how that style drew. Returns true when it did.
+        /// </summary>
+        /// <returns>Whether the design used the old Logo style.</returns>
+        public bool UpgradeLogoStyle()
+        {
+            if (PosterStyle != PosterStyle.Logo)
+            {
+                return false;
+            }
+
+            PosterStyle = PosterStyle.Standard;
+            ShowLogo = true;
+            LogoFallback = LogoFallback.Text;
+            return true;
         }
     }
 }

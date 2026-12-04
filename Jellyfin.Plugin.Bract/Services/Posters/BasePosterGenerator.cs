@@ -64,6 +64,11 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // What the layers of this poster have claimed. Rebuilt for every render.
         protected PosterLayout Layout { get; private set; } = new();
 
+        // Source
+        // The canvas this poster is drawn over, so a text logo filled with a frame from the show can
+        // use it. Set for every render.
+        protected SKBitmap? Source { get; private set; }
+
         // Logger
         // The style's own logger, for the few styles that report more than a failed render.
         protected ILogger Logger { get; }
@@ -223,7 +228,11 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 // layer above the canvas then knows where it must not go, rather than each placing
                 // itself and hoping.
                 Layout = new PosterLayout();
-                Layout.Claim(MeasureTypography(subject, settings, width, height));
+                foreach (var area in MeasureTypography(subject, settings, width, height))
+                {
+                    Layout.Claim(area);
+                }
+                Source = canvas;
 
                 // Layer 1: Canvas (base layer)
                 RenderCanvas(skCanvas, canvas, subject, settings, width, height);
@@ -231,7 +240,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 // Layer 2: Overlay (color tinting)
                 RenderOverlay(skCanvas, subject, settings, width, height);
 
-                // Layer 3: Graphics (static images/watermarks)
+                // Layer 3: Graphics (the logo, then static images and watermarks)
                 RenderGraphics(skCanvas, subject, settings, width, height);
 
                 // Layer 4: Typography (text and logos)
@@ -313,16 +322,31 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
         // MeasureTypography
         // Where this design's text will land, so the layers drawn before it can keep clear. The
-        // default is the stacked run most designs use. A design whose text is part of the artwork,
-        // rather than a block laid over it, says so by returning nothing.
-        protected virtual SKRect MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+        // default is the stacked run most designs use. A design that sets its text elsewhere, such
+        // as along a border or a sash, reports each place it uses.
+        protected virtual IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
-            return DrawTextStack(null, GetSafeAreaBounds(width, height, settings), subject, settings, SizeUnit(width, height));
+            yield return DrawTextStack(null, GetSafeAreaBounds(width, height, settings), subject, settings, SizeUnit(width, height));
         }
 
         // RenderGraphics
-        // Loads and draws a static graphic image within the safe area.
+        // Draws the logo when the design shows it, then the static graphic. The logo goes first,
+        // so the graphic steps around it as it does around the text.
         protected virtual void RenderGraphics(SKCanvas skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+
+            if (settings.ShowLogo)
+            {
+                RenderLogo(skCanvas, subject, settings, width, height);
+            }
+
+            RenderStaticGraphic(skCanvas, settings, width, height);
+        }
+
+        // RenderStaticGraphic
+        // Loads and draws a static graphic image within the safe area.
+        private void RenderStaticGraphic(SKCanvas skCanvas, PosterSettings settings, int width, int height)
         {
             if (string.IsNullOrEmpty(settings.GraphicPath))
                 return;

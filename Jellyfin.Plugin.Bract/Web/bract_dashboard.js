@@ -125,21 +125,44 @@ export function usedBy(design, made, logo) {
     });
 }
 
+// drawsTextLogo
+// Says whether a logo design draws the name on a poster: a poster design the profiles make shows the logo, falls back to text when there is none, and names this logo design, or names none or a removed one while this is the first.
+//
+// Inputs
+// logoDesign [object]: The logo design, with its Id.
+// logos [Array<object>]: Every logo design, first first.
+// posterDesigns [Array<object>]: The poster designs, with their Settings.
+// made [Array<object>]: The assignments that are on, from madeSlots.
+//
+// Output
+// [boolean]: Whether a poster draws its text logo with the logo design.
+export function drawsTextLogo(logoDesign, logos, posterDesigns, made) {
+    return (posterDesigns || []).some(function (poster) {
+        var settings = poster.Settings || {};
+        if (!settings.ShowLogo || settings.LogoFallback === 'Nothing' || !usedBy(poster, made, false)) return false;
+        var named = logos.some(function (l) { return sameId(l.Id, settings.LogoTextDesign); });
+        return named ? sameId(settings.LogoTextDesign, logoDesign.Id) : !!logos[0] && sameId(logos[0].Id, logoDesign.Id);
+    });
+}
+
 // designsCard
-// Sums up one set of designs: how many there are, as one bar split into the ones a profile draws with and the ones none does.
+// Sums up one set of designs: how many there are, as one bar split into the ones a profile draws with and the ones none does. A logo design also counts when a poster draws its text logo with it.
 //
 // Inputs
 // card [object]: The card's icon, title, and tool.
 // designs [Array<object>]: The designs, or null when they could not be read.
 // profiles [Array<object>]: The profiles, or null when they could not be read.
 // logo [boolean]: Whether these are logo designs.
+// posterDesigns [Array<object>]: For logo designs, the poster designs, whose text logos use them.
 //
 // Output
 // [object]: The status card's options, with tool for the tool it opens.
-export function designsCard(card, designs, profiles, logo) {
+export function designsCard(card, designs, profiles, logo, posterDesigns) {
     if (!designs || !profiles) return failedCard(card);
     var made = madeSlots(profiles);
-    var used = designs.filter(function (design) { return usedBy(design, made, logo); }).length;
+    var used = designs.filter(function (design) {
+        return usedBy(design, made, logo) || (logo && drawsTextLogo(design, designs, posterDesigns, made));
+    }).length;
     return Object.assign(card, {
         value: designs.length,
         status: used ? t.tr('StatusInUse') : t.tr('StatusUnused'),
@@ -240,7 +263,7 @@ function build(view) {
             var cards = [
                 librariesCard(results[0]),
                 designsCard({ icon: 'palette', title: t.tr('TabDesigns'), tool: 'designs' }, config && (config.PosterConfigurations || []), profiles, false),
-                designsCard({ icon: 'branding_watermark', title: t.tr('TabLogos'), tool: 'logos' }, results[2], profiles, true),
+                designsCard({ icon: 'branding_watermark', title: t.tr('TabLogos'), tool: 'logos' }, results[2], profiles, true, config && (config.PosterConfigurations || [])),
                 profilesCard(profiles),
                 fontsCard(results[3])
             ].map(function (card) {

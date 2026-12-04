@@ -1,6 +1,6 @@
 # Design Examples
 
-Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit. The [word art](#word-art) examples at the end dress the title with effects, gradients, and metallic fills across several designs. Logo designs have examples of their own in [Logo Examples](LogoExamples.md).
+Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit. The [word art](#word-art) examples at the end dress the title with effects, gradients, and metallic fills across several designs. The [logo](#logo) examples show the logo on several designs. Logo designs have examples of their own in [Logo Examples](LogoExamples.md).
 
 Download a template, then import it with **Import** in the **Designs** tool. Every image below was rendered by the plugin from the same public domain frames, so what differs between them is the design and nothing else. Every template uses the bundled fonts, so an imported template draws the same on any server.
 
@@ -828,75 +828,108 @@ Fade with a corner-to-corner wash instead of a flat tint.
 
 ## Logo
 
-The item's logo over the image. Puts branding first.
+Any design can show the item's logo, set under **Logo**. It sits in the space the text leaves. When an item has no logo, **When there is no logo** draws nothing or the name as a text logo with a design from the **Logos** tool.
 
-### Logo
+### Standard with Logo
 
-Logo poster with a thin, black overlay and episode title visible.
+Standard poster with the show's logo in the space above the episode title.
 
-[Download this template](examples/Logo/Template.json)
+[Download this template](examples/WithLogo/Standard/Template.json)
 
 <div class="bract-posters" markdown>
 <figure markdown="span">
-![Series](examples/Logo/Series.png)
+![Series](examples/WithLogo/Standard/Series.png)
 <figcaption>Series</figcaption>
 </figure>
 <figure markdown="span">
-![Season](examples/Logo/Season.png)
+![Season](examples/WithLogo/Standard/Season.png)
 <figcaption>Season</figcaption>
 </figure>
 <figure markdown="span">
-![Movie](examples/Logo/Movie.png)
+![Movie](examples/WithLogo/Standard/Movie.png)
 <figcaption>Movie</figcaption>
 </figure>
 </div>
 
 <div class="bract-episodes" markdown>
-![Episode 1](examples/Logo/Example1.png)
-![Episode 2](examples/Logo/Example2.png)
-![Episode 3](examples/Logo/Example3.png)
-![Episode 4](examples/Logo/Example4.png)
-![Episode 5](examples/Logo/Example5.png)
-![Episode 6](examples/Logo/Example6.png)
-![Episode 7](examples/Logo/Example7.png)
-![Episode 8](examples/Logo/Example8.png)
-![Episode 9](examples/Logo/Example9.png)
-![Episode 10](examples/Logo/Example10.png)
+![Episode 1](examples/WithLogo/Standard/Example1.png)
+![Episode 2](examples/WithLogo/Standard/Example2.png)
+![Episode 3](examples/WithLogo/Standard/Example3.png)
+![Episode 4](examples/WithLogo/Standard/Example4.png)
+![Episode 5](examples/WithLogo/Standard/Example5.png)
+![Episode 6](examples/WithLogo/Standard/Example6.png)
+![Episode 7](examples/WithLogo/Standard/Example7.png)
+![Episode 8](examples/WithLogo/Standard/Example8.png)
+![Episode 9](examples/WithLogo/Standard/Example9.png)
+![Episode 10](examples/WithLogo/Standard/Example10.png)
 </div>
 
+### Framed Logo
 
-### Gradient Logo
+Frame poster on a "Denver Broncos" gradient, with the logo at the top of the frame.
 
-Logo poster with a "Denver Broncos" overlay and all episode details visible.
-
-[Download this template](examples/LogoGradient/Template.json)
+[Download this template](examples/WithLogo/Gradient/Template.json)
 
 <div class="bract-posters" markdown>
 <figure markdown="span">
-![Series](examples/LogoGradient/Series.png)
+![Series](examples/WithLogo/Gradient/Series.png)
 <figcaption>Series</figcaption>
 </figure>
 <figure markdown="span">
-![Season](examples/LogoGradient/Season.png)
+![Season](examples/WithLogo/Gradient/Season.png)
 <figcaption>Season</figcaption>
 </figure>
 <figure markdown="span">
-![Movie](examples/LogoGradient/Movie.png)
+![Movie](examples/WithLogo/Gradient/Movie.png)
 <figcaption>Movie</figcaption>
 </figure>
 </div>
 
 <div class="bract-episodes" markdown>
-![Episode 1](examples/LogoGradient/Example1.png)
-![Episode 2](examples/LogoGradient/Example2.png)
-![Episode 3](examples/LogoGradient/Example3.png)
-![Episode 4](examples/LogoGradient/Example4.png)
-![Episode 5](examples/LogoGradient/Example5.png)
-![Episode 6](examples/LogoGradient/Example6.png)
-![Episode 7](examples/LogoGradient/Example7.png)
-![Episode 8](examples/LogoGradient/Example8.png)
-![Episode 9](examples/LogoGradient/Example9.png)
-![Episode 10](examples/LogoGradient/Example10.png)
+![Episode 1](examples/WithLogo/Gradient/Example1.png)
+![Episode 2](examples/WithLogo/Gradient/Example2.png)
+![Episode 3](examples/WithLogo/Gradient/Example3.png)
+![Episode 4](examples/WithLogo/Gradient/Example4.png)
+![Episode 5](examples/WithLogo/Gradient/Example5.png)
+![Episode 6](examples/WithLogo/Gradient/Example6.png)
+![Episode 7](examples/WithLogo/Gradient/Example7.png)
+![Episode 8](examples/WithLogo/Gradient/Example8.png)
+![Episode 9](examples/WithLogo/Gradient/Example9.png)
+![Episode 10](examples/WithLogo/Gradient/Example10.png)
+</div>
+
+### Text Logo
+
+A show with no logo of its own. Its name is drawn as a text logo with the [Sunset Arch](LogoExamples.md) logo design.
+
+[Download this template](examples/WithLogo/TextLogo/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WithLogo/TextLogo/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WithLogo/TextLogo/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WithLogo/TextLogo/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WithLogo/TextLogo/Example1.png)
+![Episode 2](examples/WithLogo/TextLogo/Example2.png)
+![Episode 3](examples/WithLogo/TextLogo/Example3.png)
+![Episode 4](examples/WithLogo/TextLogo/Example4.png)
+![Episode 5](examples/WithLogo/TextLogo/Example5.png)
+![Episode 6](examples/WithLogo/TextLogo/Example6.png)
+![Episode 7](examples/WithLogo/TextLogo/Example7.png)
+![Episode 8](examples/WithLogo/TextLogo/Example8.png)
+![Episode 9](examples/WithLogo/TextLogo/Example9.png)
+![Episode 10](examples/WithLogo/TextLogo/Example10.png)
 </div>
 
 ## Word Art

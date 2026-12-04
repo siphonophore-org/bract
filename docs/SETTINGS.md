@@ -137,7 +137,7 @@ Split lays out landscape only, so its portrait and square images are drawn with 
 
 ## Poster
 
-* **Style**: the layout. Standard, Bloom, Brush, Cutout, Fade, Frame, Frosted glass, Logo, Numeral, Split, Striped, or Timeline. Default Standard.
+* **Style**: the layout. Standard, Bloom, Brush, Cutout, Fade, Frame, Frosted glass, Numeral, Split, Striped, or Timeline. Any of them can show the item's logo, set under [Logo](#logo). A design saved with the Logo style opens as Standard with the logo shown. Default Standard.
   * Timeline draws a season progress bar. It needs the season's episode count, so the bar renders full when the count is unknown, and it does not refresh on its own as more episodes are added to an airing season.
   * Striped draws its sash from the overlay colors. The main band uses **Band color** and the pinstripes use **Pinstripe color**.
 * **Text position**: where the title and subtitle sit, Top, Center, or Bottom. Left on Design default, each style keeps the placement it was built around. On Frame it is shown as **Title edge**. Cutout, Fade, and Striped do not offer it, since their text is part of the artwork rather than a block laid over it. Default Design default.
@@ -157,14 +157,6 @@ On this design the shared **Text position** is shown as **Title edge**, since th
 ### Cutout (Style is Cutout)
 
 * **Type**: what the cutout shows. Code such as S01E05, or Text spelled out. Default Code.
-
-### Logo (Style is Logo)
-
-The logo is the one selected for the item, then its season, then its series. With none, the name is drawn as text instead.
-
-* **Logo alignment**: horizontal placement. Left, Center, or Right. Default Center.
-* **Logo position**: vertical placement. Top, Center, or Bottom. Default Center.
-* **Logo height**: logo height as a percent of the poster's short side. Default 30.
 
 ## Canvas
 
@@ -186,9 +178,20 @@ Most designs wash the overlay across the whole frame, so the gradient and its se
 * **Overlay gradient**: the direction the overlay blends in. None, Left to right, Bottom to top, Top left corner to bottom right corner, or Top right corner to bottom left corner. Bloom, Striped, and Fade do not offer it, since each builds its own overlay and has nothing for a direction to act on. Default None.
 * **Secondary overlay color**: the gradient's far end, shown once a gradient is chosen. Bloom draws it as the **Rim color** the bloom fades out to and Striped as the **Pinstripe color** on its sash, so both show it always. Fade draws from one color alone and does not offer it. Default #66000000.
 
+## Logo
+
+Every design can show the item's logo. The logo is the one selected for the item, then its season, then its series. It sits in the largest space the text leaves clear for its shape, so it never runs into the title or subtitle, and the static graphic steps around it. That space can be beside the text as well as above or below it, such as next to Fade's sideways title. It also keeps off Striped's sash and Split's poster panel. Cutout's cut letters are the image itself, so a logo there sits over them.
+
+* **Show the logo**: draw the logo on this design. Default off.
+* **Logo position**: vertical placement in the space the text leaves. Top, Center, or Bottom. Default Center.
+* **Logo alignment**: horizontal placement. Left, Center, or Right. Default Center.
+* **Logo height**: the tallest the logo is drawn, as a percent of the poster's short side. A wide logo is drawn shorter so it fits the width. Default 30.
+* **When there is no logo**: Nothing leaves the space empty. Text draws the item's name as a text logo, with all the word art of a logo design. Default Text.
+* **Text logo design**: the logo design from the [Logos](#logos) tool that draws the name, shown when the fallback is Text. Its font, colors, fill, outline, effect, warp, spacing, and small linking words all apply, laid out in the room the logo has. A frame fill takes its picture from the poster's own image. A removed logo design uses the first one. Default the first logo design.
+
 ## Static Graphic
 
-* **Graphic file path**: path to an image drawn above the canvas and below the text.
+* **Graphic file path**: path to an image drawn above the canvas and below the text. It steps aside from the text and the logo.
 * **Graphic position**: vertical placement. Top, Center, or Bottom. Default Center.
 * **Graphic alignment**: horizontal placement. Left, Center, or Right. Default Center.
 * **Graphic size (%)**: size of the graphic as a percent of the poster's short side. The graphic keeps its own proportions inside that size, so it is never stretched. Default 25.
@@ -223,8 +226,8 @@ Most designs wash the overlay across the whole frame, so the gradient and its se
 * **Letters filled with**: Color, Gradient, or Metallic. Gradient blends from the font color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the font color, chrome for white and gold for a yellow. Default Color.
 * **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. Default #FF8FA3B8.
 * **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the subtitle, its width a percent of the font size. Default off, black, 4.
-* **Effect**: word art drawn with the subtitle. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. Default None.
-* **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
+* **Effect**: word art drawn with the subtitle. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. On Cutout the subtitle is the letters cut out of the overlay, so the effect is drawn into the overlay around each hole, and **Letters filled with** and the subtitle's own outline are not offered. Default None.
+* **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. On Cutout it colors every effect, since the cut letters have no color of their own. Its opacity applies to the whole effect. Default #FF000000.
 
 ## Logos
 

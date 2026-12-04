@@ -47,7 +47,7 @@ public class DocumentationTests
     {
         var doc = Doc("SETTINGS.md");
 
-        foreach (var style in Enum.GetNames<PosterStyle>())
+        foreach (var style in PosterStyles.Offered.Select(s => s.ToString()))
         {
             // FrostedGlass reads as "Frosted glass" on the page and "Frosted Glass" in a heading.
             var spaced = string.Concat(style.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + c : c.ToString()));

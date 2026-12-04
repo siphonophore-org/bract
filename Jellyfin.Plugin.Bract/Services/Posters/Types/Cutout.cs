@@ -37,6 +37,13 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             (PosterSettingRules.ShowSecondary, PosterSettingState.Required),
             (PosterSettingRules.SecondaryFontSize, PosterSettingState.Hidden),
             (PosterSettingRules.SecondaryFontColor, PosterSettingState.Hidden),
+            // The letters are holes, so nothing fills them and the cutout's own outline edges them.
+            // Only the effect is drawn, into the overlay around the holes.
+            (PosterSettingRules.SecondaryFill, PosterSettingState.Hidden),
+            (PosterSettingRules.SecondaryGradientColor, PosterSettingState.Hidden),
+            (PosterSettingRules.SecondaryOutline, PosterSettingState.Hidden),
+            (PosterSettingRules.SecondaryOutlineColor, PosterSettingState.Hidden),
+            (PosterSettingRules.SecondaryOutlineWidth, PosterSettingState.Hidden),
             // Text position is hidden here: the lettering is cut centered into the image and stays
             // there. The title line beneath it is ordinary text, so it can still be pulled to a side.
             (PosterSettingRules.TextPosition, PosterSettingState.Hidden));
@@ -114,18 +121,18 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // MeasureTypography
         // This design sets its title in a column of its own rather than the shared stack, so it
         // reports that column instead of letting the default guess at it.
-        protected override SKRect MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+        protected override IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
             if (!settings.ShowPrimary || subject.CutoutIsPrimary || string.IsNullOrEmpty(subject.Primary))
             {
-                return SKRect.Empty;
+                yield break;
             }
 
             var unit = SizeUnit(width, height);
             var safeArea = GetSafeAreaBounds(width, height, settings);
             using var primaryStyle = CreatePrimaryStyle(settings, unit);
 
-            return BuildColumn(safeArea, settings, unit, primaryStyle).Span;
+            yield return BuildColumn(safeArea, settings, unit, primaryStyle).Span;
         }
 
         // CalculateCutoutArea
@@ -166,6 +173,14 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             using var font = PaintFactory.CreateFont(typeface, fontSize);
 
+            // The subtitle's effect is drawn into the overlay as if the letters were solid, in the
+            // effect color, and the punch below then empties the letters again. What is left is the
+            // shadow, depth, or glow around each hole.
+            if (config.SecondaryEffect != TextEffect.None)
+            {
+                DrawCutoutEffect(canvas, words, font, cutoutArea, config);
+            }
+
             // The outline is drawn first, then the punch erases everything inside the glyphs,
             // leaving only the half of the stroke that lies outside the letter edge.
             if (config.CutoutBorder)
@@ -176,6 +191,64 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             using var cutoutPaint = CreatePunchPaint();
             DrawCutoutTextCentered(canvas, words, font, cutoutPaint, cutoutArea);
+        }
+
+        // DrawCutoutEffect
+        // The effect around the cut letters, in the effect color, which a glow and neon use too
+        // since the letters themselves have no color.
+        private static void DrawCutoutEffect(SKCanvas canvas, string[] words, SKFont font, SKRect area, PosterSettings config)
+        {
+            using var letters = CutoutPath(words, font, area);
+            var effectColor = ColorUtils.ParseHexColor(config.SecondaryEffectColor);
+            var look = SecondaryLook(config) with
+            {
+                Fill = TextFill.Color,
+                Color = effectColor,
+                Outline = false,
+                SoftShadow = false
+            };
+
+            Lettering.Paint(canvas, new[] { new LetterPath(letters, font.Size) }, look);
+        }
+
+        // CutoutPath
+        // The words as one outline, placed exactly where DrawCutoutTextCentered draws them.
+        private static SKPath CutoutPath(string[] words, SKFont font, SKRect area)
+        {
+            var path = new SKPath();
+            foreach (var (word, baseline) in WordBaselines(words, font, area))
+            {
+                var left = area.MidX - (font.MeasureText(word) / 2f);
+                using var wordPath = font.GetTextPath(word, new SKPoint(left, baseline));
+                path.AddPath(wordPath);
+            }
+
+            return path;
+        }
+
+        // WordBaselines
+        // Each word with the baseline it sits on, centered on the area: a single word on its ink,
+        // stacked words as a block.
+        private static (string Word, float Baseline)[] WordBaselines(string[] words, SKFont font, SKRect area)
+        {
+            if (words.Length == 1)
+            {
+                font.MeasureText(words[0], out SKRect bounds);
+                return new[] { (words[0], area.MidY - bounds.MidY) };
+            }
+
+            float lineHeight = font.Size * WordLineSpacing;
+            float totalHeight = (words.Length * lineHeight) - (lineHeight - font.Size);
+            float baseline = area.MidY - (totalHeight / 2f) + font.Size;
+
+            var placed = new (string Word, float Baseline)[words.Length];
+            for (int i = 0; i < words.Length; i++)
+            {
+                placed[i] = (words[i], baseline);
+                baseline += lineHeight;
+            }
+
+            return placed;
         }
 
         // CalculateOptimalCutoutFontSize
@@ -248,25 +321,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // is more than one.
         private static void DrawCutoutTextCentered(SKCanvas canvas, string[] words, SKFont font, SKPaint paint, SKRect area)
         {
-            float centerX = area.MidX;
-            float centerY = area.MidY;
-
-            if (words.Length == 1)
+            // A single word is centered on its actual ink rather than the em box.
+            foreach (var (word, baseline) in WordBaselines(words, font, area))
             {
-                // Center the glyphs' actual ink rather than the em box.
-                font.MeasureText(words[0], out SKRect bounds);
-                canvas.DrawText(words[0], centerX, centerY - bounds.MidY, SKTextAlign.Center, font, paint);
-                return;
-            }
-
-            float lineHeight = font.Size * WordLineSpacing;
-            float totalHeight = (words.Length * lineHeight) - (lineHeight - font.Size);
-            float baseline = centerY - (totalHeight / 2f) + font.Size;
-
-            foreach (var word in words)
-            {
-                canvas.DrawText(word, centerX, baseline, SKTextAlign.Center, font, paint);
-                baseline += lineHeight;
+                canvas.DrawText(word, area.MidX, baseline, SKTextAlign.Center, font, paint);
             }
         }
     }

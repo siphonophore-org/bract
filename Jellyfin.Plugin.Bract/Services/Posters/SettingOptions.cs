@@ -132,7 +132,8 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // Choices
-        // An enum's values as options, labeled in a language. The poster styles are the one list a
+        // An enum's values as options, labeled in a language, leaving out a value kept only so
+        // older settings still read. The poster styles are the one list a
         // reader scans rather than recognizes, so it leads with the plain one and alphabetizes the
         // rest in that language. Every other enum keeps the order it is declared in, which is
         // usually meaningful.
@@ -140,6 +141,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         {
             var choices = type
                 .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(field => field.GetCustomAttribute<BrowsableAttribute>()?.Browsable ?? true)
                 .Select(field => new SettingOption(field.Name, StolonTranslations.Get(LabelFor(field), language)))
                 .ToList();
 

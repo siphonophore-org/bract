@@ -40,9 +40,9 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // RenderCanvas
-        // Draws the series poster on the left and the extracted frame on the right. The poster
-        // is center-cropped to the 2:3 panel rather than stretched, so artwork that is not
-        // exactly 2:3 keeps its proportions.
+        // Draws the series poster on the left and the extracted frame on the right, and claims the
+        // poster's panel. The poster is center-cropped to the 2:3 panel rather than stretched, so
+        // artwork that is not exactly 2:3 keeps its proportions.
         protected override void RenderCanvas(SKCanvas skCanvas, SKBitmap canvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
             ArgumentNullException.ThrowIfNull(skCanvas);
@@ -53,6 +53,12 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             // Draw extracted frame as base layer (full canvas)
             skCanvas.DrawBitmap(canvas, 0, 0);
+
+            // The poster panel is artwork of its own, so the logo and graphics keep off it.
+            if (posterWidth < width)
+            {
+                Layout.Claim(new SKRect(0, 0, posterWidth, height));
+            }
 
             if (string.IsNullOrEmpty(seriesPosterPath) || !File.Exists(seriesPosterPath))
             {

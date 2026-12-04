@@ -40,7 +40,6 @@ public class PosterSettingRulesTests
 
         Assert.Equal(PosterSettingState.Hidden, standard[PosterSettingRules.CutoutType]);
         Assert.Equal(PosterSettingState.Hidden, standard[PosterSettingRules.CutoutBorder]);
-        Assert.Equal(PosterSettingState.Hidden, standard[PosterSettingRules.LogoHeight]);
     }
 
     [Theory]
@@ -57,7 +56,6 @@ public class PosterSettingRulesTests
     [Theory]
     [InlineData(PosterStyle.Standard, PosterSettingRules.ShowPrimary)]
     [InlineData(PosterStyle.Standard, PosterSettingRules.ShowSecondary)]
-    [InlineData(PosterStyle.Logo, PosterSettingRules.LogoHeight)]
     [InlineData(PosterStyle.Cutout, PosterSettingRules.CutoutType)]
     [InlineData(PosterStyle.Brush, PosterSettingRules.CutoutBorder)]
     public void AStyleOffersTheSettingsItUses(PosterStyle style, string setting)

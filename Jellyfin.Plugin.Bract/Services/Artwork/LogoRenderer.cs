@@ -54,6 +54,18 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         /// </summary>
         public byte[]? Render(ArtworkSubject subject, LogoSettings settings, SKBitmap? photo = null)
         {
+            using var image = RenderImage(subject, settings, photo);
+            using var data = image?.Encode(SKEncodedImageFormat.Png, 100);
+            return data?.ToArray();
+        }
+
+        /// <summary>
+        /// Renders the logo for a subject as an image trimmed to its artwork, or null when there is
+        /// no text to draw. The caller owns and disposes it. A poster draws a text logo this way,
+        /// in place of a logo the item does not have.
+        /// </summary>
+        public SKImage? RenderImage(ArtworkSubject subject, LogoSettings settings, SKBitmap? photo = null)
+        {
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(settings);
 
@@ -97,14 +109,19 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
                     }
                 }
 
-                using var image = surface.Snapshot();
+                var image = surface.Snapshot();
 
                 // Width and height are the room the lettering is laid out in, not the size of the
-                // file: a clear logo is expected to be trimmed to its artwork, so the empty margin
-                // the layout left over is cut away before the PNG is written.
-                using var trimmed = TrimToContent(image);
-                using var data = (trimmed ?? image).Encode(SKEncodedImageFormat.Png, 100);
-                return data?.ToArray();
+                // image: a clear logo is expected to be trimmed to its artwork, so the empty margin
+                // the layout left over is cut away.
+                var trimmed = TrimToContent(image);
+                if (trimmed == null)
+                {
+                    return image;
+                }
+
+                image.Dispose();
+                return trimmed;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

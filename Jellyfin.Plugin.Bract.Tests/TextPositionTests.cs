@@ -97,7 +97,6 @@ public class TextPositionTests
     [InlineData(PosterStyle.Bloom)]
     [InlineData(PosterStyle.FrostedGlass)]
     [InlineData(PosterStyle.Brush)]
-    [InlineData(PosterStyle.Logo)]
     public void OfferedDesigns_DrawADifferentImageAtEachAlignment(PosterStyle style)
     {
         var left = RenderAligned(style, TextAlignment.Left);

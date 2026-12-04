@@ -83,6 +83,7 @@ namespace Jellyfin.Plugin.Bract.Services
             foreach (var poster in config.PosterConfigurations)
             {
                 poster.Settings ??= new PosterSettings();
+                poster.Settings.UpgradeLogoStyle();
                 poster.Name ??= DefaultName;
             }
 
@@ -250,6 +251,18 @@ namespace Jellyfin.Plugin.Bract.Services
         {
             var snapshot = _snapshot;
             return assignment != null && snapshot.Logos.TryGetValue(assignment.DesignId, out var logo)
+                ? logo
+                : snapshot.DefaultLogo;
+        }
+
+        /// <summary>
+        /// Returns a logo design by its id, or the first logo design when the id is empty or the
+        /// design has been removed. A design's text logo is drawn with it.
+        /// </summary>
+        public LogoSettings GetLogoDesign(Guid id)
+        {
+            var snapshot = _snapshot;
+            return id != Guid.Empty && snapshot.Logos.TryGetValue(id, out var logo)
                 ? logo
                 : snapshot.DefaultLogo;
         }

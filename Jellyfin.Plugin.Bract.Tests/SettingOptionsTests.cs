@@ -17,8 +17,9 @@ namespace Jellyfin.Plugin.Bract.Tests;
 public class SettingOptionsTests
 {
     /// <summary>
-    /// Every enum-valued setting offers its choices. This is the guard that matters: a new enum
-    /// setting is covered without anyone remembering to register it.
+    /// Every enum-valued setting offers its choices, all but a value kept only so older settings
+    /// still read. This is the guard that matters: a new enum setting is covered without anyone
+    /// remembering to register it.
     /// </summary>
     [Fact]
     public void All_CoversEverySettingBackedByAnEnum()
@@ -35,7 +36,10 @@ public class SettingOptionsTests
         foreach (var setting in enumSettings)
         {
             Assert.True(options.ContainsKey(setting.Name), $"{setting.Name} offers no choices.");
-            Assert.Equal(Enum.GetNames(setting.PropertyType).Length, options[setting.Name].Count);
+            var offered = setting.PropertyType
+                .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Count(field => field.GetCustomAttribute<System.ComponentModel.BrowsableAttribute>()?.Browsable ?? true);
+            Assert.Equal(offered, options[setting.Name].Count);
         }
     }
 
@@ -45,7 +49,8 @@ public class SettingOptionsTests
     {
         var styles = SettingOptions.All()["PosterStyle"].Select(o => o.Value).ToList();
 
-        Assert.Equal(Enum.GetNames<PosterStyle>().Length, styles.Count);
+        Assert.Equal(PosterStyles.Offered.Count, styles.Count);
+        Assert.DoesNotContain(nameof(PosterStyle.Logo), styles);
         Assert.Contains(nameof(PosterStyle.Bloom), styles);
     }
 

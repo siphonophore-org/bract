@@ -113,19 +113,28 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // MeasureTypography
-        // The title runs sideways up the edge and the number is pinned to the foot, both part of
-        // the artwork rather than a block laid over it.
-        protected override SKRect MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
-            => SKRect.Empty;
+        // The column the title runs up and the corner the number is pinned to.
+        protected override IEnumerable<SKRect> MeasureTypography(ArtworkSubject subject, PosterSettings settings, int width, int height)
+            => SetTypography(null, subject, settings, width, height);
 
         // RenderTypography
         // Renders a large number pinned to the bottom left with the title rotated vertically along
         // the left edge above it. A series has no number, so its title runs the full height.
         protected override void RenderTypography(SKCanvas skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
+            ArgumentNullException.ThrowIfNull(skCanvas);
+            SetTypography(skCanvas, subject, settings, width, height);
+        }
+
+        // SetTypography
+        // Lays out the number and the title, drawing them when given a canvas, and returns where
+        // each one lands.
+        private static List<SKRect> SetTypography(SKCanvas? skCanvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
+        {
             ArgumentNullException.ThrowIfNull(subject);
             ArgumentNullException.ThrowIfNull(settings);
 
+            var areas = new List<SKRect>();
             var unit = SizeUnit(width, height);
             var safeArea = GetSafeAreaBounds(width, height, settings);
             float numberTop = safeArea.Bottom;
@@ -135,7 +144,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             if (settings.ShowSecondary && subject.FeaturedNumber.HasValue)
             {
                 var widthRatio = height > width ? PortraitNumberZoneWidthRatio : NumberZoneWidthRatio;
-                DrawEpisodeNumber(skCanvas, subject.FeaturedNumber.Value, settings, safeArea, unit, widthRatio);
+                areas.Add(DrawEpisodeNumber(skCanvas, subject.FeaturedNumber.Value, settings, safeArea, unit, widthRatio));
                 numberTop = safeArea.Bottom - (safeArea.Height * NumberZoneHeightRatio);
             }
 
@@ -143,15 +152,17 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             {
                 // The title is always sideways: that is the style. A series has no number to sit
                 // above, so its name runs the whole height and is sized to fill it.
-                DrawVerticalTitle(skCanvas, subject.Primary!, settings, unit, safeArea, numberTop, !subject.FeaturedNumber.HasValue);
+                areas.Add(DrawVerticalTitle(skCanvas, subject.Primary!, settings, unit, safeArea, numberTop, !subject.FeaturedNumber.HasValue));
             }
+
+            return areas;
         }
 
         // DrawEpisodeNumber
         // Draws the zero padded number at its fixed spot. The size comes from a fixed reference
         // string so the digits themselves cannot change it. Numbers with three or more digits
         // shrink to fit without moving the anchor.
-        private static void DrawEpisodeNumber(SKCanvas canvas, int number, PosterSettings config, SKRect safeArea, int unit, float widthRatio)
+        private static SKRect DrawEpisodeNumber(SKCanvas? canvas, int number, PosterSettings config, SKRect safeArea, int unit, float widthRatio)
         {
             var numberText = number.ToString("D2", CultureInfo.InvariantCulture);
             var typeface = ResolveSecondaryTypeface(config);
@@ -166,8 +177,13 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 fontSize *= maxWidth / bounds.Width;
             }
 
-            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, SKTextAlign.Left, look: SecondaryLook(config));
-            style.Draw(canvas, numberText, safeArea.Left, safeArea.Bottom);
+            if (canvas != null)
+            {
+                using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, SKTextAlign.Left, look: SecondaryLook(config));
+                style.Draw(canvas, numberText, safeArea.Left, safeArea.Bottom);
+            }
+
+            return new SKRect(safeArea.Left, safeArea.Bottom - maxHeight, safeArea.Left + Math.Min(bounds.Width, maxWidth), safeArea.Bottom);
         }
 
         // DrawVerticalTitle
@@ -175,14 +191,14 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // just above the number. The title wraps to up to two vertical rows before the long title
         // handling engages, matching the other styles. A focal title, drawn when there is no number
         // to share the poster with, is sized to fill the run rather than taking the set size.
-        private static void DrawVerticalTitle(SKCanvas canvas, string title, PosterSettings config, int unit, SKRect safeArea, float numberTop, bool focal)
+        private static SKRect DrawVerticalTitle(SKCanvas? canvas, string title, PosterSettings config, int unit, SKRect safeArea, float numberTop, bool focal)
         {
             float spacing = GetElementSpacing(config, unit);
             float startY = numberTop - spacing;
             float availableRun = startY - safeArea.Top;
             if (availableRun <= 0f)
             {
-                return;
+                return SKRect.Empty;
             }
 
             var text = title.ToUpperInvariant();
@@ -193,7 +209,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             if (availableRun <= style.Size)
             {
-                return;
+                return SKRect.Empty;
             }
 
             // A focal title is already sized to run the whole height on one row. Wrapping it would
@@ -203,7 +219,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 : TextUtils.FitTextLines(text, style.Font, availableRun, config.LongTextHandling);
             if (lines.Count == 0)
             {
-                return;
+                return SKRect.Empty;
             }
 
             // Rotate around each anchor so the text runs bottom to top along the left edge. The
@@ -211,14 +227,24 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             // stay inside the safe area. The second row sits one line height further right.
             float firstAnchorX = safeArea.Left + style.Ascent;
 
+            float run = 0f;
             for (int i = 0; i < lines.Count; i++)
             {
+                run = Math.Max(run, style.MeasureWidth(lines[i]));
+                if (canvas == null)
+                {
+                    continue;
+                }
+
                 float anchorX = firstAnchorX + (i * style.LineHeight);
                 canvas.Save();
                 canvas.RotateDegrees(-90, anchorX, startY);
                 style.Draw(canvas, lines[i], anchorX, startY);
                 canvas.Restore();
             }
+
+            float right = firstAnchorX + ((lines.Count - 1) * style.LineHeight) + style.Descent;
+            return new SKRect(safeArea.Left, Math.Max(safeArea.Top, startY - run), right, startY);
         }
 
         // CreateFocalTitleStyle

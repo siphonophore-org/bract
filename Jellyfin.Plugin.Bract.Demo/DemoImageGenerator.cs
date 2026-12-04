@@ -147,12 +147,18 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                 VideoHeight = baseImage.Height
             };
 
-            // The series art every style may reach for: the Logo style draws the logo, Split the
-            // poster, and any style can fall back to the backdrop.
-            if (File.Exists(_logoImagePath))
+            // The series art every style may reach for: a design showing the logo draws it, Split
+            // the poster, and any style can fall back to the backdrop. A template can show a show with
+            // no logo of its own, so its text logo is drawn instead with a logo example it names.
+            if (!template.WithoutLogo && File.Exists(_logoImagePath))
             {
                 videoMetadata.LogoFilePath = _logoImagePath;
             }
+
+            var textLogo = string.IsNullOrEmpty(template.TextLogo)
+                ? null
+                : await LoadLogoExampleAsync(template.TextLogo).ConfigureAwait(false);
+            _previewService.LogoDesigns = textLogo == null ? null : _ => textLogo;
 
             if (File.Exists(_seriesPosterPath))
             {
@@ -237,6 +243,21 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
             await File.WriteAllBytesAsync(outputPath, imageBytes).ConfigureAwait(false);
         }
 
+        // LoadLogoExampleAsync
+        // The settings of one logo example, by its folder name under docs/examples/Logos.
+        private static async Task<LogoSettings> LoadLogoExampleAsync(string name)
+        {
+            var path = Path.Combine(ExamplesDirectory, "Logos", name, "Logo.json");
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new JsonStringEnumConverter() }
+            };
+
+            var template = JsonSerializer.Deserialize<LogoTemplate>(await File.ReadAllTextAsync(path).ConfigureAwait(false), options);
+            return template?.Settings ?? throw new InvalidOperationException($"Invalid logo example: {path}");
+        }
+
         // GenerateAllLogosAsync
         // Draws every logo example, docs/examples/Logos/*/Logo.json, once for each made-up show
         // name, as Example1.png onward beside its design.
@@ -307,6 +328,12 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
             public string? Version { get; set; }
 
             public PosterSettings? Settings { get; set; }
+
+            /// <summary>Gets or sets a value indicating whether the demo show has no logo of its own.</summary>
+            public bool WithoutLogo { get; set; }
+
+            /// <summary>Gets or sets the logo example, by folder name, that draws the text logo.</summary>
+            public string? TextLogo { get; set; }
         }
     }
 }

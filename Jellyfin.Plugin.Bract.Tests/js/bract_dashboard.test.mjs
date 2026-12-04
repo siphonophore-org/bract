@@ -89,6 +89,20 @@ test('a logo design counts as in use only through a logo, and a poster design ne
     assert.equal(posters.statusColor, 'gray');
 });
 
+test('a logo design a made poster draws its text logo with counts as in use', async function () {
+    var loaded = await loadDashboard();
+    var logos = [{ Id: 'l', Name: 'Default' }, { Id: 'm', Name: 'Neon' }, { Id: 'n', Name: 'Spare' }];
+    var posters = [{ Id: 'a', Settings: { ShowLogo: true, LogoFallback: 'Text', LogoTextDesign: 'M' } }, { Id: 'c', Settings: { ShowLogo: true, LogoTextDesign: 'n' } }];
+    var card = loaded.dashboard.designsCard({ title: 'Logos' }, logos, PROFILES, true, posters);
+    assert.deepEqual(card.segments.map(function (part) { return part.value; }), [2, 1]);
+
+    var nothing = [{ Id: 'a', Settings: { ShowLogo: true, LogoFallback: 'Nothing', LogoTextDesign: 'm' } }];
+    assert.equal(loaded.dashboard.drawsTextLogo(logos[1], logos, nothing, loaded.dashboard.madeSlots(PROFILES)), false);
+
+    var removed = [{ Id: 'a', Settings: { ShowLogo: true, LogoTextDesign: 'gone' } }];
+    assert.equal(loaded.dashboard.drawsTextLogo(logos[0], logos, removed, loaded.dashboard.madeSlots(PROFILES)), true);
+});
+
 test('the profiles card charts how many kinds of item get each image', async function () {
     var loaded = await loadDashboard();
     var card = loaded.dashboard.profilesCard(PROFILES);
