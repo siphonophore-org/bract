@@ -15,8 +15,8 @@ artifacts:
 changelog:
   added:
   - "Show the logo on every design, in a Logo section with its position, alignment and height"
-  - "When there is no logo draws nothing or the name as a text logo, with a Text logo design from Logos and all of its word art"
-  - "Word art for logo designs. Warp bends the lettering into an arch, a wave, a rise, a valley or a bulge, or one picked by the name, and Effect adds a hard shadow, a long shadow, an extrude, a glow or neon"
+  - "When there is no logo draws nothing or the name as a text logo, with a Text logo design from Logos and all of its style"
+  - "A Style section for logo designs. Warp bends the lettering into an arch, a wave, a rise, a valley or a bulge, or one picked by the name, and Effect adds a hard shadow, a long shadow, an extrude, a glow or neon"
   - "Letter spacing (%) and Small linking words for logo designs, which set words such as of and the smaller and lift a leading The above the name"
   - "Gradient and Metallic for Letters filled with, on logo designs and on the title and subtitle of a design"
   - "Outline and Effect for the title and subtitle of a design, and the subtitle Effect on the cut letters of Cutout"
