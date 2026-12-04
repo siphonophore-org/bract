@@ -61,8 +61,13 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Logo design | A named set of logo settings, edited in the **Logos** tool | `LogoConfiguration` | Logo config, logo template |
 | Logo source | Which name of the item a logo shows | `TitleSource` | Name source |
 | Sample name | The text the logo preview draws. It is never saved | | Demo text, test name |
-| Letters filled with | Whether the letters are a color or a frame from the show | `LogoFill` | Fill mode, texture |
-| Color from | Where a color fill takes its color, the chosen color or the item's own art | `LogoColorSource` | Color mode, sampling |
+| Letters filled with | What fills the letters, a color, a gradient, a metallic sheen, or for a logo a frame from the show | `LogoFill`, `TextFill` | Fill mode, texture |
+| Color from | Where a color fill takes its color, the chosen color, the item's own art, or a palette picked by name | `LogoColorSource` | Color mode, sampling |
+| Word art | The warp, letter spacing, small linking words, and effect that dress a logo's lettering | `LogoWordArt`, `Lettering` | Styling, text art, FX |
+| Warp | How a logo's lettering bends, such as Arch or Wave | `LogoWarp`, `PathWarp` | Shape, curve, bend |
+| Effect | A shadow, extrude, glow, or neon drawn with a logo's letters or a design's title or subtitle | `TextEffect` | Filter, decoration |
+| Small linking words | Words such as of and the, set small between the main words of a name | `SmallWords` | Stop words, minor words |
+| Picked by name | A warp or palette chosen from the name, the same every time that name is drawn | `NamePicks` | Random, auto |
 
 ## Profiles
 

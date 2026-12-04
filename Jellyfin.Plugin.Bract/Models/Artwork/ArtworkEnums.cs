@@ -154,7 +154,11 @@ namespace Jellyfin.Plugin.Bract.Models
 
         /// <summary>The dominant color of the top level backdrop: a series' own, or a film's.</summary>
         [Description(TranslationKeys.OptionTopLevelBackdrop)]
-        SeriesBackdrop
+        SeriesBackdrop,
+
+        /// <summary>A palette picked from the name, so each show gets its own colors.</summary>
+        [Description(TranslationKeys.OptionPickedByName)]
+        PickedByName
     }
 
     /// <summary>
@@ -194,7 +198,49 @@ namespace Jellyfin.Plugin.Bract.Models
 
         /// <summary>A frame from the series, as if the letters were cut out of a photo.</summary>
         [Description(TranslationKeys.StyleFrame)]
-        Photo
+        Photo,
+
+        /// <summary>A top to bottom blend from the text color to the gradient end color.</summary>
+        [Description(TranslationKeys.OptionGradient)]
+        Gradient,
+
+        /// <summary>A polished metal sheen in the text color, chrome for white and gold for yellow.</summary>
+        [Description(TranslationKeys.OptionMetallic)]
+        Metallic
+    }
+
+    /// <summary>
+    /// How a logo's lettering is bent, as word art.
+    /// </summary>
+    public enum LogoWarp
+    {
+        /// <summary>A straight baseline.</summary>
+        [Description(TranslationKeys.None)]
+        None,
+
+        /// <summary>The middle of the name rises.</summary>
+        [Description(TranslationKeys.OptionArch)]
+        Arch,
+
+        /// <summary>The middle of the name dips.</summary>
+        [Description(TranslationKeys.OptionValley)]
+        Valley,
+
+        /// <summary>The middle letters grow taller than the ends.</summary>
+        [Description(TranslationKeys.OptionBulge)]
+        Bulge,
+
+        /// <summary>The name rises and falls once across its width.</summary>
+        [Description(TranslationKeys.OptionWave)]
+        Wave,
+
+        /// <summary>The letters grow from left to right, as if seen at an angle.</summary>
+        [Description(TranslationKeys.OptionRise)]
+        Rise,
+
+        /// <summary>One of the other warps, picked from the name so each show gets its own.</summary>
+        [Description(TranslationKeys.OptionPickedByName)]
+        PickedByName
     }
 
     /// <summary>

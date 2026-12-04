@@ -221,7 +221,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             var typeface = ResolveSecondaryTypeface(config);
             var textAlign = GetSKTextAlign(alignment);
 
-            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, textAlign);
+            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, textAlign, look: SecondaryLook(config));
 
             var availableWidth = logoArea.Width * RenderConstants.TextWidthMultiplier;
             var lines = TextUtils.FitTextToWidth(name, style.Font, availableWidth);

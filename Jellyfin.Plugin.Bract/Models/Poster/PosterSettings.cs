@@ -141,6 +141,29 @@ namespace Jellyfin.Plugin.Bract.Models
         [Display(Name = TranslationKeys.LabelFontColor)]
         public string SecondaryFontColor { get; set; } = "#FFFFFFFF";
 
+        /// <summary>Gets or sets what fills the subtitle's letters.</summary>
+        [Display(Name = TranslationKeys.LabelLettersFilledWith, Description = TranslationKeys.FillHelp)]
+        public TextFill SecondaryFill { get; set; } = TextFill.Color;
+
+        [Display(Name = TranslationKeys.LabelGradientEndColor, Description = TranslationKeys.HelpGradientEndColor)]
+        public string SecondaryGradientColor { get; set; } = "#FF8FA3B8";
+
+        [Display(Name = TranslationKeys.LabelOutline)]
+        public bool SecondaryOutline { get; set; }
+
+        [Display(Name = TranslationKeys.LabelOutlineColor)]
+        public string SecondaryOutlineColor { get; set; } = "#FF000000";
+
+        /// <summary>Gets or sets the outline width as a percent of the font size.</summary>
+        [Display(Name = TranslationKeys.LabelOutlineWidthPercent, Description = TranslationKeys.OutlineWidthHelp)]
+        public float SecondaryOutlineWidth { get; set; } = 4.0f;
+
+        [Display(Name = TranslationKeys.LabelEffect, Description = TranslationKeys.EffectHelp)]
+        public TextEffect SecondaryEffect { get; set; } = TextEffect.None;
+
+        [Display(Name = TranslationKeys.LabelEffectColor, Description = TranslationKeys.EffectColorHelp)]
+        public string SecondaryEffectColor { get; set; } = "#FF000000";
+
         [Display(Name = TranslationKeys.LabelShowTitle, Description = TranslationKeys.ShowPrimaryHelp)]
         public bool ShowPrimary { get; set; } = true;
 
@@ -161,6 +184,29 @@ namespace Jellyfin.Plugin.Bract.Models
 
         [Display(Name = TranslationKeys.LabelFontColor)]
         public string PrimaryFontColor { get; set; } = "#FFFFFFFF";
+
+        /// <summary>Gets or sets what fills the title's letters.</summary>
+        [Display(Name = TranslationKeys.LabelLettersFilledWith, Description = TranslationKeys.FillHelp)]
+        public TextFill PrimaryFill { get; set; } = TextFill.Color;
+
+        [Display(Name = TranslationKeys.LabelGradientEndColor, Description = TranslationKeys.HelpGradientEndColor)]
+        public string PrimaryGradientColor { get; set; } = "#FF8FA3B8";
+
+        [Display(Name = TranslationKeys.LabelOutline)]
+        public bool PrimaryOutline { get; set; }
+
+        [Display(Name = TranslationKeys.LabelOutlineColor)]
+        public string PrimaryOutlineColor { get; set; } = "#FF000000";
+
+        /// <summary>Gets or sets the outline width as a percent of the font size.</summary>
+        [Display(Name = TranslationKeys.LabelOutlineWidthPercent, Description = TranslationKeys.OutlineWidthHelp)]
+        public float PrimaryOutlineWidth { get; set; } = 4.0f;
+
+        [Display(Name = TranslationKeys.LabelEffect, Description = TranslationKeys.EffectHelp)]
+        public TextEffect PrimaryEffect { get; set; } = TextEffect.None;
+
+        [Display(Name = TranslationKeys.LabelEffectColor, Description = TranslationKeys.EffectColorHelp)]
+        public string PrimaryEffectColor { get; set; } = "#FF000000";
 
         /// <summary>
         /// How to handle episode titles that do not fit the poster's text area.

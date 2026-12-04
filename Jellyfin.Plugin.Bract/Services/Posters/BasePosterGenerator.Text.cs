@@ -142,7 +142,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             var fontSize = FontUtils.CalculateFontSizeFromPercentage(settings.PrimaryFontSize, height);
             var typeface = FontUtils.ResolveTypeface(settings.EffectivePrimaryFontPath, settings.PrimaryFontFamily, FontUtils.GetFontStyle(settings.PrimaryFontStyle));
-            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.PrimaryFontColor), fontSize, typeface, height, align, withShadow);
+            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.PrimaryFontColor), fontSize, typeface, height, align, withShadow, PrimaryLook(settings));
         }
 
         // CreateSecondaryStyle
@@ -153,7 +153,40 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             var fontSize = FontUtils.CalculateFontSizeFromPercentage(settings.SecondaryFontSize, height);
             var typeface = ResolveSecondaryTypeface(settings);
-            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.SecondaryFontColor), fontSize, typeface, height, align, withShadow);
+            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.SecondaryFontColor), fontSize, typeface, height, align, withShadow, SecondaryLook(settings));
+        }
+
+        // PrimaryLook
+        // The title's word art: its fill, outline, and effect. Its color and shadow come from the
+        // text style it is given to.
+        protected static LetteringStyle PrimaryLook(PosterSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            return Look(settings.PrimaryFill, settings.PrimaryGradientColor, settings.PrimaryOutline, settings.PrimaryOutlineColor, settings.PrimaryOutlineWidth, settings.PrimaryEffect, settings.PrimaryEffectColor);
+        }
+
+        // SecondaryLook
+        // The subtitle's word art, as for the title.
+        protected static LetteringStyle SecondaryLook(PosterSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            return Look(settings.SecondaryFill, settings.SecondaryGradientColor, settings.SecondaryOutline, settings.SecondaryOutlineColor, settings.SecondaryOutlineWidth, settings.SecondaryEffect, settings.SecondaryEffectColor);
+        }
+
+        // Look
+        // One line's word art from its settings.
+        private static LetteringStyle Look(TextFill fill, string gradientColor, bool outline, string outlineColor, float outlineWidth, TextEffect effect, string effectColor)
+        {
+            return new LetteringStyle
+            {
+                Fill = fill,
+                GradientColor = ColorUtils.ParseHexColor(gradientColor),
+                Outline = outline,
+                OutlineColor = ColorUtils.ParseHexColor(outlineColor),
+                OutlineWidth = Math.Max(0f, outlineWidth) / 100f,
+                Effect = effect,
+                EffectColor = ColorUtils.ParseHexColor(effectColor)
+            };
         }
 
         // ResolveSecondaryTypeface
@@ -342,7 +375,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             var align = secondaryStyle.Align;
 
             using var bulletStyle = PaintFactory.CreateTextStyle(
-                secondaryStyle.Fill.Color, secondaryStyle.Size, ResolveSecondaryTypeface(settings, SKFontStyle.Normal), height, align);
+                secondaryStyle.Fill.Color, secondaryStyle.Size, ResolveSecondaryTypeface(settings, SKFontStyle.Normal), height, align, look: secondaryStyle.Look);
 
             var seasonText = seasonNumber.ToString(CultureInfo.InvariantCulture);
             var episodeText = episodeNumber.ToString(CultureInfo.InvariantCulture);

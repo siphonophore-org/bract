@@ -166,7 +166,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 fontSize *= maxWidth / bounds.Width;
             }
 
-            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, SKTextAlign.Left);
+            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, SKTextAlign.Left, look: SecondaryLook(config));
             style.Draw(canvas, numberText, safeArea.Left, safeArea.Bottom);
         }
 
@@ -240,7 +240,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             float byThickness = lineBox > 0f ? thickness / lineBox * FocalProbeSize : thickness;
             float fontSize = Math.Max(8f, Math.Min(byRun, byThickness));
 
-            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.PrimaryFontColor), fontSize, typeface, unit, SKTextAlign.Left);
+            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.PrimaryFontColor), fontSize, typeface, unit, SKTextAlign.Left, look: PrimaryLook(config));
         }
     }
 }

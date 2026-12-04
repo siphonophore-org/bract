@@ -133,4 +133,37 @@ public class LogoTextTests
 
         Assert.Equal("Andor", LogoText.Resolve(subject, settings));
     }
+
+    /// <summary>
+    /// Linking words are recognized whatever their case, and the words that carry a name are not.
+    /// </summary>
+    [Theory]
+    [InlineData("of", true)]
+    [InlineData("THE", true)]
+    [InlineData("&", true)]
+    [InlineData("Kings", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsSmallWord_KnowsTheLinkingWords(string? word, bool expected)
+    {
+        Assert.Equal(expected, LogoText.IsSmallWord(word));
+    }
+
+    /// <summary>
+    /// A leading The lifts off a longer name, and is kept when it is the whole name.
+    /// </summary>
+    [Theory]
+    [InlineData("The Last Lighthouse", true, "The", "Last Lighthouse")]
+    [InlineData("the  office", true, "the", "office")]
+    [InlineData("The", false, "", "The")]
+    [InlineData("A Quiet Village", false, "", "A Quiet Village")]
+    [InlineData("Theory of Everything", false, "", "Theory of Everything")]
+    public void TrySplitLeadingArticle_LiftsOnlyALeadingThe(string text, bool expected, string article, string rest)
+    {
+        var split = LogoText.TrySplitLeadingArticle(text, out var gotArticle, out var gotRest);
+
+        Assert.Equal(expected, split);
+        Assert.Equal(article, gotArticle);
+        Assert.Equal(rest, gotRest);
+    }
 }

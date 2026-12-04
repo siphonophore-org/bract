@@ -25,15 +25,24 @@ namespace Jellyfin.Plugin.Bract.Utilities
         // CreateTextStyle
         // Builds the font, fill paint, and (optionally) shadow paint for a text element. The
         // shadow offset and blur scale with the poster so the lift under text reads the same
-        // at every resolution.
+        // at every resolution. A look adds word art, and takes its color and shadow from here.
         public static TextStyle CreateTextStyle(
             SKColor color,
             float fontSize,
             SKTypeface typeface,
             float posterHeight,
             SKTextAlign align = SKTextAlign.Center,
-            bool withShadow = true)
+            bool withShadow = true,
+            LetteringStyle? look = null)
         {
+            look = look == null ? null : look with
+            {
+                Color = color,
+                SoftShadow = withShadow,
+                ShadowOffset = RenderConstants.ShadowOffset(posterHeight),
+                ShadowBlur = RenderConstants.ShadowBlurSigma(posterHeight)
+            };
+
             var font = CreateFont(typeface, fontSize);
             var fill = new SKPaint
             {
@@ -44,7 +53,7 @@ namespace Jellyfin.Plugin.Bract.Utilities
 
             if (!withShadow)
             {
-                return new TextStyle(font, fill, null, null, align, 0f);
+                return new TextStyle(font, fill, null, null, align, 0f, look);
             }
 
             var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, RenderConstants.ShadowBlurSigma(posterHeight));
@@ -56,7 +65,7 @@ namespace Jellyfin.Plugin.Bract.Utilities
                 MaskFilter = blur
             };
 
-            return new TextStyle(font, fill, shadow, blur, align, RenderConstants.ShadowOffset(posterHeight));
+            return new TextStyle(font, fill, shadow, blur, align, RenderConstants.ShadowOffset(posterHeight), look);
         }
 
         // CreateLinePaint

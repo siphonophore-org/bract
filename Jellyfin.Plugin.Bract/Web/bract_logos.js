@@ -292,6 +292,9 @@ function build(view) {
         SeriesBackdrop: { component: 'canvas', title: t.tr('LabelSeriesBackdrop'), subtitle: t.tr('HelpSampledFromBackdrop') }
     };
 
+    // The effects drawn in the effect color. A glow and neon are drawn in the text color.
+    var EFFECTS_WITH_COLOR = ['HardShadow', 'LongShadow', 'Extrude'];
+
     var _colorSourceUrls = {};
     var _colorSourceCard = null;
 
@@ -356,14 +359,35 @@ function build(view) {
             colorLabel.textContent = t.tr(colorLabel.getAttribute(sampling ? 'data-str-opacity' : 'data-str'));
         }
 
+        // A palette picked by name sets the colors, so the description says where they come from.
+        var byName = view.querySelector('#selectColorSource').value === 'PickedByName';
         var colorDesc = view.querySelector('#descLogoColor');
         if (colorDesc) {
-            colorDesc.textContent = t.tr(colorDesc.getAttribute(sampling ? 'data-str-opacity' : 'data-str'));
+            var key = sampling ? (byName ? 'HelpLogoTextOpacityByName' : colorDesc.getAttribute('data-str-opacity')) : colorDesc.getAttribute('data-str');
+            colorDesc.textContent = t.tr(key);
+        }
+
+        // The gradient's end comes from the palette too when the name picks it.
+        var gradientField = view.querySelector('#txtLogoGradientColor');
+        colorFields.forEach(function (handle) {
+            if (handle.field.contains(gradientField)) handle.setOpacityOnly(byName);
+        });
+
+        var gradientLabel = gradientField.closest('.bract-field').querySelector('label[data-str-opacity]');
+        if (gradientLabel) {
+            gradientLabel.textContent = t.tr(gradientLabel.getAttribute(byName ? 'data-str-opacity' : 'data-str'));
         }
 
         // A frame fill has no color to pick, so the color controls step aside for it.
-        shared.setVisible('logoColorOptions', view.querySelector('#selectLogoFill').value !== 'Photo');
+        var fill = view.querySelector('#selectLogoFill').value;
+        shared.setVisible('logoColorOptions', fill !== 'Photo');
+        shared.setVisible('logoGradientEnd', fill === 'Gradient');
         updateColorSourceSample();
+
+        // Strength only means something once the lettering bends, and the effect color only
+        // paints a shadow or an extrude. A glow and neon take the text color.
+        shared.setVisible('logoWarpStrength', view.querySelector('#selectLogoWarp').value !== 'None');
+        shared.setVisible('logoEffectColor', EFFECTS_WITH_COLOR.indexOf(view.querySelector('#selectLogoEffect').value) !== -1);
 
         shared.bindReveal('chkLogoUseCustomFont', 'logoFontPath');
         shared.bindReveal('chkLogoUseCustomFont', 'logoFontPicker', true);

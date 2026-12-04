@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Utilities;
@@ -121,5 +123,131 @@ public class LogoRendererTests
         // mean the crop stopped short. The two pixel bleed is what keeps antialiasing intact.
         var pixels = bitmap.Pixels;
         Assert.Contains(pixels, p => p.Alpha > 0);
+    }
+
+    private static LogoWordArt SmallWords => new(0f, true, LogoWarp.None, 0f);
+
+    /// <summary>
+    /// Small linking words lift a leading The onto a small line above the rest of the name.
+    /// </summary>
+    [Fact]
+    public void Layout_SmallWordsLiftALeadingTheAboveTheName()
+    {
+        var lines = LogoRenderer.Layout(new LogoLines("The Last Lighthouse", null, false), SKTypeface.Default, 752f, 266f, 2, 0.45f, SmallWords);
+
+        Assert.Equal("The", lines[0].Text);
+        Assert.Equal("Last Lighthouse", lines[1].Text);
+        Assert.True(lines[0].Size < lines[1].Size * 0.5f);
+    }
+
+    /// <summary>
+    /// A small line already above the name keeps The in the name, so two small lines never stack.
+    /// </summary>
+    [Fact]
+    public void Layout_KeepsTheInTheNameUnderASmallTitle()
+    {
+        var lines = LogoRenderer.Layout(new LogoLines("The Mandalorian", "Star Wars", true), SKTypeface.Default, 752f, 266f, 2, 0.45f, SmallWords);
+
+        Assert.Equal(2, lines.Count);
+        Assert.Equal("The Mandalorian", lines[1].Text);
+    }
+
+    /// <summary>
+    /// The linking words inside a name are marked small, and the first and last words never are.
+    /// </summary>
+    [Fact]
+    public void Layout_MarksTheLinkingWordsSmall()
+    {
+        var lines = LogoRenderer.Layout(new LogoLines("Kings of the Desert", null, false), SKTypeface.Default, 4000f, 266f, 1, 0.45f, SmallWords);
+
+        var line = Assert.Single(lines);
+        Assert.Equal(new[] { false, true, true, false }, line.Small);
+    }
+
+    /// <summary>
+    /// A name is never broken between two linking words, nor left hanging on one.
+    /// </summary>
+    [Fact]
+    public void Layout_NeverBreaksInsideTheLinkingWords()
+    {
+        var lines = LogoRenderer.Layout(new LogoLines("Kings of the Desert", null, false), SKTypeface.Default, 300f, 400f, 2, 0.45f, SmallWords);
+
+        Assert.Equal(2, lines.Count);
+        Assert.Equal("Kings", lines[0].Text);
+        Assert.Equal("of the Desert", lines[1].Text);
+    }
+
+    /// <summary>
+    /// Every effect, warp, and fill renders a logo, so no combination leaves an item without one.
+    /// </summary>
+    [Theory]
+    [InlineData(TextEffect.HardShadow, LogoWarp.Arch, LogoFill.Gradient)]
+    [InlineData(TextEffect.LongShadow, LogoWarp.Valley, LogoFill.Metallic)]
+    [InlineData(TextEffect.Extrude, LogoWarp.Bulge, LogoFill.Color)]
+    [InlineData(TextEffect.Glow, LogoWarp.Wave, LogoFill.Color)]
+    [InlineData(TextEffect.Neon, LogoWarp.Rise, LogoFill.Gradient)]
+    [InlineData(TextEffect.None, LogoWarp.PickedByName, LogoFill.Metallic)]
+    public void Render_DrawsEveryWordArtCombination(TextEffect effect, LogoWarp warp, LogoFill fill)
+    {
+        var renderer = new LogoRenderer(NullLogger<LogoRenderer>.Instance);
+        var settings = new LogoSettings { Effect = effect, Warp = warp, Fill = fill, SmallWords = true, LetterSpacing = 10, OutlineEnabled = true };
+
+        var bytes = renderer.Render(new ArtworkSubject { SeriesName = "The Kings of the Desert" }, settings);
+
+        Assert.NotNull(bytes);
+        using var bitmap = SKBitmap.Decode(bytes);
+        Assert.InRange(bitmap.Width, 1, 800);
+        Assert.InRange(bitmap.Height, 1, 310);
+        Assert.Contains(bitmap.Pixels, p => p.Alpha == 255);
+    }
+
+    /// <summary>
+    /// An extrude is drawn in the effect color and fits inside the logo's room with the letters.
+    /// </summary>
+    [Fact]
+    public void Render_ExtrudeShowsTheEffectColor()
+    {
+        var renderer = new LogoRenderer(NullLogger<LogoRenderer>.Instance);
+        var settings = new LogoSettings { Effect = TextEffect.Extrude, EffectColor = "#FF0000FF" };
+
+        var bytes = renderer.Render(new ArtworkSubject { SeriesName = "WWW" }, settings);
+
+        Assert.NotNull(bytes);
+        using var bitmap = SKBitmap.Decode(bytes);
+        Assert.Contains(bitmap.Pixels, p => p.Alpha == 255 && p.Blue > 240 && p.Red < 20);
+    }
+
+    /// <summary>
+    /// A palette picked by name paints the name in that palette, whatever the chosen color is.
+    /// </summary>
+    [Fact]
+    public void Render_PickedByNameUsesTheNamesPalette()
+    {
+        var renderer = new LogoRenderer(NullLogger<LogoRenderer>.Instance);
+        var settings = new LogoSettings { ColorSource = LogoColorSource.PickedByName, Color = "#FFFFFFFF" };
+        var solid = NamePicks.Palette("Orbit").Solid;
+
+        var bytes = renderer.Render(new ArtworkSubject { SeriesName = "Orbit" }, settings);
+
+        Assert.NotNull(bytes);
+        using var bitmap = SKBitmap.Decode(bytes);
+        Assert.Contains(bitmap.Pixels, p => p.Alpha == 255 && Math.Abs(p.Red - solid.Red) < 3 && Math.Abs(p.Green - solid.Green) < 3 && Math.Abs(p.Blue - solid.Blue) < 3);
+        Assert.DoesNotContain(bitmap.Pixels, p => p.Alpha == 255 && p.Red > 250 && p.Green > 250 && p.Blue > 250 && !(solid.Red > 250 && solid.Green > 250 && solid.Blue > 250));
+    }
+
+    /// <summary>
+    /// A design with no word art lays out exactly as before word art existed, so existing logos do
+    /// not change.
+    /// </summary>
+    [Fact]
+    public void Layout_PlainWordArtMatchesTheOriginalLayout()
+    {
+        var text = new LogoLines("The Extraordinary Misadventures of Someone Else", null, false);
+
+        var plain = LogoRenderer.Layout(text, SKTypeface.Default, 752f, 266f, 2, 0.45f);
+        var chosen = LogoRenderer.ChooseLayout(text.Main, SKTypeface.Default, 752f, 266f, 2, out var size);
+
+        Assert.Equal(chosen, plain.Select(line => line.Text));
+        Assert.All(plain, line => Assert.Equal(size, line.Size));
     }
 }

@@ -73,6 +73,34 @@ namespace Jellyfin.Plugin.Bract.Models
         [Display(Name = TranslationKeys.DropShadow)]
         public bool ShadowEnabled { get; set; }
 
+        /// <summary>Gets or sets the gradient's bottom color, when the letters are filled with a gradient.</summary>
+        [Display(Name = TranslationKeys.LabelGradientEndColor, Description = TranslationKeys.HelpGradientEndColor)]
+        public string GradientColor { get; set; } = "#FF8FA3B8";
+
+        /// <summary>Gets or sets the word art effect drawn with the letters.</summary>
+        [Display(Name = TranslationKeys.LabelEffect, Description = TranslationKeys.EffectHelp)]
+        public TextEffect Effect { get; set; } = TextEffect.None;
+
+        /// <summary>Gets or sets the ARGB color of a hard shadow, long shadow, or extrude.</summary>
+        [Display(Name = TranslationKeys.LabelEffectColor, Description = TranslationKeys.EffectColorHelp)]
+        public string EffectColor { get; set; } = "#FF000000";
+
+        /// <summary>Gets or sets how the lettering is bent.</summary>
+        [Display(Name = TranslationKeys.LabelWarp, Description = TranslationKeys.WarpHelp)]
+        public LogoWarp Warp { get; set; } = LogoWarp.None;
+
+        /// <summary>Gets or sets how far the lettering bends, as a percent.</summary>
+        [Display(Name = TranslationKeys.LabelWarpStrengthPercent, Description = TranslationKeys.WarpStrengthHelp)]
+        public float WarpStrength { get; set; } = 25.0f;
+
+        /// <summary>Gets or sets the space added between letters, as a percent of the font size.</summary>
+        [Display(Name = TranslationKeys.LabelLetterSpacingPercent, Description = TranslationKeys.LetterSpacingHelp)]
+        public float LetterSpacing { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether linking words such as "of" and "the" are set small.</summary>
+        [Display(Name = TranslationKeys.LabelSmallLinkingWords, Description = TranslationKeys.SmallWordsHelp)]
+        public bool SmallWords { get; set; }
+
         /// <summary>Gets or sets the most lines the name may wrap onto.</summary>
         [Display(Name = TranslationKeys.LabelLineLimit, Description = TranslationKeys.MaxLinesHelp)]
         public int MaxLines { get; set; } = 2;

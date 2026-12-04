@@ -568,6 +568,9 @@ function build(view) {
     // The shapes a design is drawn in, in the order Live preview shows them.
     var SHAPES = ['Landscape', 'Portrait', 'Square'];
 
+    // The effects drawn in the effect color. A glow and neon are drawn in the text color.
+    var EFFECTS_WITH_COLOR = ['HardShadow', 'LongShadow', 'Extrude'];
+
     // shapeText
     // Each shape's name and the label of its preview.
     //
@@ -738,6 +741,15 @@ function build(view) {
         shared.bindReveal('chkShowSecondary', 'secondaryOptions');
         shared.bindReveal('chkSecondaryUseCustomFont', 'secondaryFontPath');
         shared.bindReveal('chkSecondaryUseCustomFont', 'secondaryFontPicker', true);
+
+        // Each line's word art shows a gradient's end color only for a gradient, its outline
+        // settings only with an outline, and an effect color only for an effect drawn in it.
+        ['Primary', 'Secondary'].forEach(function (line) {
+            var lower = line.toLowerCase();
+            shared.setVisible(lower + 'GradientEnd', view.querySelector('#select' + line + 'Fill').value === 'Gradient');
+            shared.bindReveal('chk' + line + 'Outline', lower + 'OutlineOptions');
+            shared.setVisible(lower + 'EffectColor', EFFECTS_WITH_COLOR.indexOf(view.querySelector('#select' + line + 'Effect').value) !== -1);
+        });
 
         updatePaletteMode();
         disableHiddenFields(view.querySelector('#BractPostersForm'));

@@ -19,7 +19,7 @@ namespace Jellyfin.Plugin.Bract.Utilities
         private readonly SKMaskFilter? _shadowBlur;
         private bool _disposed;
 
-        public TextStyle(SKFont font, SKPaint fill, SKPaint? shadow, SKMaskFilter? shadowBlur, SKTextAlign align, float shadowOffset)
+        public TextStyle(SKFont font, SKPaint fill, SKPaint? shadow, SKMaskFilter? shadowBlur, SKTextAlign align, float shadowOffset, LetteringStyle? look = null)
         {
             ArgumentNullException.ThrowIfNull(font);
             ArgumentNullException.ThrowIfNull(fill);
@@ -30,6 +30,7 @@ namespace Jellyfin.Plugin.Bract.Utilities
             _shadowBlur = shadowBlur;
             Align = align;
             ShadowOffset = shadowOffset;
+            Look = look;
             Metrics = font.Metrics;
         }
 
@@ -42,6 +43,12 @@ namespace Jellyfin.Plugin.Bract.Utilities
         public SKTextAlign Align { get; }
 
         public float ShadowOffset { get; }
+
+        /// <summary>
+        /// Gets the word art the text is painted with, or null for a plain fill. A plain look is
+        /// drawn as text, anything more as the letters' outlines.
+        /// </summary>
+        public LetteringStyle? Look { get; }
 
         public SKFontMetrics Metrics { get; }
 
@@ -96,12 +103,35 @@ namespace Jellyfin.Plugin.Bract.Utilities
         {
             ArgumentNullException.ThrowIfNull(canvas);
 
+            if (Look != null && !Look.IsPlain)
+            {
+                DrawLettered(canvas, text, x, baseline, Look);
+                return;
+            }
+
             if (Shadow != null)
             {
                 canvas.DrawText(text, x + ShadowOffset, baseline + ShadowOffset, Align, Font, Shadow);
             }
 
             canvas.DrawText(text, x, baseline, Align, Font, Fill);
+        }
+
+        // DrawLettered
+        // Draws one line as its outline, placed where the text would have been, so its fill,
+        // outline, and effect come from the look.
+        private void DrawLettered(SKCanvas canvas, string text, float x, float baseline, LetteringStyle look)
+        {
+            float advance = Font.MeasureText(text);
+            float left = Align switch
+            {
+                SKTextAlign.Left => x,
+                SKTextAlign.Right => x - advance,
+                _ => x - (advance / 2f)
+            };
+
+            using var path = Font.GetTextPath(text, new SKPoint(left, baseline));
+            Lettering.Paint(canvas, new[] { new LetterPath(path, Size) }, look);
         }
 
         // DrawLines

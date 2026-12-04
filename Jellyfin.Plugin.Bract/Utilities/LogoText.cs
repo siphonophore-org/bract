@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Jellyfin.Plugin.Bract.Models;
@@ -116,6 +117,63 @@ namespace Jellyfin.Plugin.Bract.Utilities
                 LogoCase.TitleCase => ToTitleCase(text),
                 _ => text
             };
+        }
+
+        // Short words that link the words of a name rather than carry it, which a logo can set
+        // small so the main words stand out. English first, then the common European ones.
+        private static readonly HashSet<string> SmallWordSet = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "a", "an", "and", "&", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or",
+            "the", "to", "vs", "vs.", "with",
+            "de", "del", "der", "des", "di", "die", "das", "du", "el", "et", "la", "le", "les", "und", "y"
+        };
+
+        // The words a name can open with that a logo lifts onto a small line of their own. "A" and
+        // "An" stay in the name, since one or two letters alone on a line read as a stray mark.
+        private static readonly HashSet<string> LeadingArticles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "the"
+        };
+
+        /// <summary>
+        /// Whether a word only links the words around it, such as "of" or "the".
+        /// </summary>
+        /// <param name="word">One word, with no spaces.</param>
+        /// <returns>True for a linking word.</returns>
+        public static bool IsSmallWord(string? word)
+        {
+            return !string.IsNullOrEmpty(word) && SmallWordSet.Contains(word);
+        }
+
+        /// <summary>
+        /// Splits a leading "The" off a name that has more after it.
+        /// </summary>
+        /// <param name="text">The name.</param>
+        /// <param name="article">The article, as written.</param>
+        /// <param name="rest">The name after it.</param>
+        /// <returns>True when the name opens with an article and has more words after it.</returns>
+        public static bool TrySplitLeadingArticle(string? text, out string article, out string rest)
+        {
+            article = string.Empty;
+            rest = text ?? string.Empty;
+
+            var trimmed = (text ?? string.Empty).Trim();
+            int space = trimmed.IndexOf(' ', StringComparison.Ordinal);
+            if (space <= 0)
+            {
+                return false;
+            }
+
+            var first = trimmed[..space];
+            var after = trimmed[(space + 1)..].Trim();
+            if (!LeadingArticles.Contains(first) || after.Length == 0)
+            {
+                return false;
+            }
+
+            article = first;
+            rest = after;
+            return true;
         }
 
         // [tvdbid-12345], {imdb-tt1234567}: tags media managers put in folder names.

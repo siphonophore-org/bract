@@ -89,7 +89,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             float fontSize = FontUtils.CalculateOptimalFontSize(text, typeface, area.Width, area.Height);
 
-            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit);
+            using var style = PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(config.SecondaryFontColor), fontSize, typeface, unit, look: SecondaryLook(config));
 
             var bounds = style.MeasureBounds(text);
             style.Draw(canvas, text, area.MidX, area.MidY - bounds.MidY);

@@ -166,12 +166,12 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             {
                 float configured = FontUtils.CalculateFontSizeFromPercentage(settings.PrimaryFontSize, unit);
                 var typeface = FontUtils.ResolveTypeface(settings.EffectivePrimaryFontPath, settings.PrimaryFontFamily, FontUtils.GetFontStyle(settings.PrimaryFontStyle));
-                return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.PrimaryFontColor), Math.Min(configured, bandCap), typeface, unit);
+                return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.PrimaryFontColor), Math.Min(configured, bandCap), typeface, unit, look: PrimaryLook(settings));
             }
 
             float configuredCode = FontUtils.CalculateFontSizeFromPercentage(settings.SecondaryFontSize, unit);
             var codeTypeface = ResolveSecondaryTypeface(settings);
-            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.SecondaryFontColor), Math.Min(configuredCode, bandCap), codeTypeface, unit);
+            return PaintFactory.CreateTextStyle(ColorUtils.ParseHexColor(settings.SecondaryFontColor), Math.Min(configuredCode, bandCap), codeTypeface, unit, look: SecondaryLook(settings));
         }
 
         // DrawBandText

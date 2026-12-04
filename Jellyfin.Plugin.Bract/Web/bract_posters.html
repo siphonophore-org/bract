@@ -381,6 +381,55 @@
                                     </div>
                                 <div id="descPrimaryFontColor" class="fieldDescription" data-str="HelpTitleColor">ARGB hex color for the title text.</div>
                             </div>
+
+                            <div class="inputContainer">
+                                <label for="selectPrimaryFill"></label>
+                                <select is="emby-select" id="selectPrimaryFill" data-setting="PrimaryFill" data-default="Color"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="primaryGradientEnd" class="bract-field stolon-indent">
+                                <label for="txtPrimaryGradientColor"></label>
+                                <div data-color-field>
+                                    <input type="hidden" id="txtPrimaryGradientColor" data-setting="PrimaryGradientColor" data-fallback="#FF8FA3B8" />
+                                </div>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkPrimaryOutline" data-setting="PrimaryOutline" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                            </div>
+
+                            <div id="primaryOutlineOptions" class="stolon-indent">
+                                <div class="bract-field">
+                                    <label for="txtPrimaryOutlineColor"></label>
+                                    <div data-color-field>
+                                        <input type="hidden" id="txtPrimaryOutlineColor" data-setting="PrimaryOutlineColor" data-fallback="#FF000000" />
+                                    </div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtPrimaryOutlineWidth"></label>
+                                    <input is="emby-input" type="number" id="txtPrimaryOutlineWidth" min="0" max="20" step="0.5" data-setting="PrimaryOutlineWidth" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectPrimaryEffect"></label>
+                                <select is="emby-select" id="selectPrimaryEffect" data-setting="PrimaryEffect" data-default="None"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="primaryEffectColor" class="bract-field stolon-indent">
+                                <label for="txtPrimaryEffectColor"></label>
+                                <div data-color-field>
+                                    <input type="hidden" id="txtPrimaryEffectColor" data-setting="PrimaryEffectColor" data-fallback="#FF000000" />
+                                </div>
+                                <div class="fieldDescription"></div>
+                            </div>
                             </div>
 
                         </div>
@@ -490,6 +539,55 @@
                                         <input type="hidden" id="txtSecondaryFontColor" data-setting="SecondaryFontColor" data-fallback="#FFFFFFFF" />
                                     </div>
                                 <div id="descSecondaryFontColor" class="fieldDescription" data-str="HelpSubtitleColor">ARGB hex color for the subtitle.</div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectSecondaryFill"></label>
+                                <select is="emby-select" id="selectSecondaryFill" data-setting="SecondaryFill" data-default="Color"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryGradientEnd" class="bract-field stolon-indent">
+                                <label for="txtSecondaryGradientColor"></label>
+                                <div data-color-field>
+                                    <input type="hidden" id="txtSecondaryGradientColor" data-setting="SecondaryGradientColor" data-fallback="#FF8FA3B8" />
+                                </div>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkSecondaryOutline" data-setting="SecondaryOutline" data-default-unchecked />
+                                    <span class="checkboxLabel"></span>
+                                </label>
+                            </div>
+
+                            <div id="secondaryOutlineOptions" class="stolon-indent">
+                                <div class="bract-field">
+                                    <label for="txtSecondaryOutlineColor"></label>
+                                    <div data-color-field>
+                                        <input type="hidden" id="txtSecondaryOutlineColor" data-setting="SecondaryOutlineColor" data-fallback="#FF000000" />
+                                    </div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="txtSecondaryOutlineWidth"></label>
+                                    <input is="emby-input" type="number" id="txtSecondaryOutlineWidth" min="0" max="20" step="0.5" data-setting="SecondaryOutlineWidth" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                            </div>
+
+                            <div class="inputContainer">
+                                <label for="selectSecondaryEffect"></label>
+                                <select is="emby-select" id="selectSecondaryEffect" data-setting="SecondaryEffect" data-default="None"></select>
+                                <div class="fieldDescription"></div>
+                            </div>
+
+                            <div id="secondaryEffectColor" class="bract-field stolon-indent">
+                                <label for="txtSecondaryEffectColor"></label>
+                                <div data-color-field>
+                                    <input type="hidden" id="txtSecondaryEffectColor" data-setting="SecondaryEffectColor" data-fallback="#FF000000" />
+                                </div>
+                                <div class="fieldDescription"></div>
                             </div>
                             </div>
 

@@ -203,6 +203,11 @@ Most designs wash the overlay across the whole frame, so the gradient and its se
 * **Font style**: Normal, Bold, Italic, or Bold italic. Default Bold.
 * **Font size**: text size as a percent of the poster's short side. Default 10.
 * **Font color**: the title's color. Default #FFFFFFFF.
+* **Letters filled with**: Color, Gradient, or Metallic. Gradient blends from the font color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the font color, chrome for white and gold for a yellow. Default Color.
+* **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. Default #FF8FA3B8.
+* **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the title, its width a percent of the font size. Default off, black, 4.
+* **Effect**: word art drawn with the title. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. Default None.
+* **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
 
 ## Subtitle
 
@@ -215,6 +220,11 @@ Most designs wash the overlay across the whole frame, so the gradient and its se
 * **Font style**: Normal, Bold, Italic, or Bold italic. Default Bold.
 * **Font size**: subtitle size as a percent of the poster's short side. Default 7.
 * **Font color**: the subtitle's color. Default #FFFFFFFF.
+* **Letters filled with**: Color, Gradient, or Metallic. Gradient blends from the font color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the font color, chrome for white and gold for a yellow. Default Color.
+* **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. Default #FF8FA3B8.
+* **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the subtitle, its width a percent of the font size. Default off, black, 4.
+* **Effect**: word art drawn with the subtitle. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters. Glow is a halo in the font color, and Neon draws the letters as glowing tubes of it. A glow and neon replace the soft shadow the design draws under text. Default None.
+* **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
 
 ## Logos
 
@@ -247,11 +257,23 @@ Logo designs are stored in their own file, `logos.json`, in the `bract` folder u
 
 ### Color
 
-* **Letters filled with**: Color, or Frame from the show. A frame fill cuts the letters out of a picture, taken from the same shared set of frames the show's other images come from, and brightened so it still reads on a dark background. A heavy font shows more of the picture and an outline helps it stand out. With a frame fill, the Edit Images dialog offers several logos, each cut from a different frame. Default Color.
-* **Color from**: Chosen color, or the main color of the item's own Top level poster or Top level backdrop, lifted to stay legible. Default Chosen color.
-* **Text color**: the letters' color. With **Color from** set to Top level poster or Top level backdrop, it reads **Text opacity**, a slider in percent. The sampled color is then drawn at that opacity, and the chosen color is used only when the artwork cannot be read. Default #FFFFFFFF.
+* **Letters filled with**: Color, Frame from the show, Gradient, or Metallic. A frame fill cuts the letters out of a picture, taken from the same shared set of frames the show's other images come from, and brightened so it still reads on a dark background. A heavy font shows more of the picture and an outline helps it stand out. With a frame fill, the Edit Images dialog offers several logos, each cut from a different frame. Gradient blends from the text color at the top to **Gradient end color** at the bottom. Metallic is a polished sheen in the text color, chrome for white and gold for a yellow. Default Color.
+* **Color from**: Chosen color, the main color of the item's own Top level poster or Top level backdrop, lifted to stay legible, or Picked by name. Picked by name gives each show one of ten palettes, chosen from its name, so the same show always gets the same colors and a library of shows gets a mix. Default Chosen color.
+* **Text color**: the letters' color. With **Color from** set to Top level poster, Top level backdrop, or Picked by name, it reads **Text opacity**, a slider in percent. The sampled or picked color is then drawn at that opacity, and the chosen color is used only when the artwork cannot be read. Default #FFFFFFFF.
+* **Gradient end color**: the gradient's bottom color, shown when the fill is Gradient. With **Color from** set to Picked by name it reads **Opacity**, since the palette gives the color. Default #FF8FA3B8.
 * **Drop Shadow**: a soft shadow under the letters. Default off.
 * **Outline**, **Outline color**, and **Outline width (%)**: an optional stroke around the letters, its width a percent of the font size. Default off, black, 4.
+
+### Word Art
+
+Word art bends and dresses the lettering. A logo with any of it is fitted to the room again after it is shaped, so a bent or spaced out name still fills the logo.
+
+* **Warp**: bends the lettering. None, Arch, Valley, Bulge, Wave, Rise, or Picked by name. Arch lifts the middle of the name and Valley drops it. Bulge makes the middle letters taller, Wave rises and falls once across the name, and Rise grows the letters from left to right. Picked by name gives each show one of the others, chosen from its name. Default None.
+* **Warp strength (%)**: how far the lettering bends, shown when a warp is chosen. Default 25.
+* **Letter spacing (%)**: space added between letters, as a percent of the font size. Below 0 sets them closer. Default 0.
+* **Small linking words**: sets words such as of, the, and, in, and & at half size, lifted to sit on the middle of the large letters, and lifts a leading The onto a small line above the name. The first and last words always stay full size, and a name is never broken between two linking words. Default off.
+* **Effect**: word art drawn with the letters. None, Hard shadow, Long shadow, Extrude, Glow, or Neon. Hard shadow is a crisp copy offset down and right, Long shadow trails far down and right, and Extrude stacks a solid block of depth under the letters, outlined too when the letters are. Glow is a halo in the text color, and Neon draws the letters as glowing tubes of it. A glow and neon draw no drop shadow. Default None.
+* **Effect color**: the color of a hard shadow, long shadow, or extrude, shown for those three. Its opacity applies to the whole effect. Default #FF000000.
 
 ### Size
 
