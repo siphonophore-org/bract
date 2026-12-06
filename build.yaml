@@ -15,5 +15,9 @@ artifacts:
 changelog:
   added:
   - "Behind the logo and Behind the graphic on every design, which draw a drop shadow or a soft bloom behind it in a color you pick, so it stands out from the picture. Both are off by default"
+  fixed:
+  - "The Profiles tool loaded every series, film, video, collection, and folder in the library when it opened. It reads back only the assigned items, and searches the server as you type"
+  - "A refresh of a large library could draw many images at once and hold a lot of memory. Bract draws as many at once as half the server's cores, and never more than four"
   developer:
+  - "Uses Siphonophore.Stolon 12.4.34"
   - "Logo examples with a drop shadow and a bloom sit in docs/examples/WithLogo"
