@@ -144,6 +144,8 @@ cd Jellyfin.Plugin.Bract.Demo && dotnet run
 ```
 
 * Run it after any change to how a style draws, and look at the images that changed.
+* A template or logo example that fails to render fails the whole run, here and in the workflow, and the log names it.
+* The Demo project runs outside a server, so it brings SkiaSharp's Linux native library itself with `SkiaSharp.NativeAssets.Linux`, as the test project does. A server supplies its own. When the plugin's SkiaSharp version changes, change both to match.
 * Every template and logo example names bundled fonts only, so the images match on any server. Never name a font a server may lack.
 * Run it again whenever a template or the bundled fonts change, since the docs show these images as the plugin's output.
 * Commit the images only when the change meant to alter them. Before a stable release they are committed on `unstable`, per [release.md](release.md#before-the-release).

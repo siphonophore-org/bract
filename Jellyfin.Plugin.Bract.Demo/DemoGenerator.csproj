@@ -16,6 +16,13 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.11" />
   </ItemGroup>
 
+  <!-- SkiaSharp brings its native library for macOS and Windows only. A server supplies its own, but the
+       demo runs on its own, so it needs the Linux one to render on the workflow's runner. Keep it on the
+       plugin's SkiaSharp version. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Jellyfin.Plugin.Bract/Jellyfin.Plugin.Bract.csproj" />
   </ItemGroup>

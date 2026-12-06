@@ -48,6 +48,10 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
         private readonly string _graphicImagePath;
         private readonly string _seriesPosterPath;
 
+        // Templates and logo examples that failed to render. Any failure fails the whole run, so a
+        // render that drew nothing can never pass as one that drew everything.
+        private int _failures;
+
         public DemoImageGenerator()
         {
             _loggerFactory = LoggerFactory.Create(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Information));
@@ -104,10 +108,16 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Failed to generate demo for template {Template}", templateFile);
+                    _failures++;
                 }
             }
 
             await GenerateAllLogosAsync();
+
+            if (_failures > 0)
+            {
+                throw new InvalidOperationException($"{_failures} template(s) or logo example(s) failed to render.");
+            }
 
             _logger.LogInformation("Demo generation complete");
         }
@@ -296,6 +306,7 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Failed to generate logos for {Logo}", logoFile);
+                    _failures++;
                 }
             }
         }
