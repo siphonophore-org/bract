@@ -22,6 +22,94 @@ export default function (view) {
     startBractPage(view, build);
 }
 
+// The most results a search shows, as the Media Picker shows them.
+var SEARCH_RESULTS = 20;
+
+// The most results a search asks for beyond SEARCH_RESULTS, to make up for items another profile holds.
+var SEARCH_SPARE = 80;
+
+// How many assigned items one request reads back by id.
+var IDS_PER_REQUEST = 50;
+
+// searchQuery
+// The Items query for one search of one kind of item, a page of results and not the whole library.
+//
+// Inputs
+// itemType [string]: The item types searched, such as Series or MusicVideo,Video.
+// text [string]: What was typed.
+// hidden [number]: How many items another profile holds, which the results leave out.
+//
+// Output
+// [object]: The query for ApiClient.getItems.
+export function searchQuery(itemType, text, hidden) {
+    return {
+        IncludeItemTypes: itemType,
+        Recursive: true,
+        SearchTerm: text,
+        SortBy: 'SortName',
+        SortOrder: 'Ascending',
+        Limit: SEARCH_RESULTS + Math.min(Math.max(hidden || 0, 0), SEARCH_SPARE),
+        Fields: 'ProductionYear,PrimaryImageAspectRatio',
+        EnableImageTypes: 'Primary'
+    };
+}
+
+// assignedQueries
+// The Items queries that read assigned items back by id, IDS_PER_REQUEST at a time.
+//
+// Inputs
+// itemType [string]: The item types the ids were assigned as.
+// ids [string[]]: The assigned ids.
+//
+// Output
+// [object[]]: One query for ApiClient.getItems per batch, none when there are no ids.
+export function assignedQueries(itemType, ids) {
+    var unique = [];
+    (ids || []).forEach(function (id) {
+        if (id && !unique.some(function (other) { return sameId(other, id); })) unique.push(id);
+    });
+
+    var queries = [];
+    for (var i = 0; i < unique.length; i += IDS_PER_REQUEST) {
+        queries.push({
+            Ids: unique.slice(i, i + IDS_PER_REQUEST).join(','),
+            IncludeItemTypes: itemType,
+            Recursive: true,
+            Fields: 'ProductionYear,PrimaryImageAspectRatio',
+            EnableImageTypes: 'Primary'
+        });
+    }
+    return queries;
+}
+
+// countQuery
+// The Items query that only counts the items of one kind, so a search can say whether there are none at all.
+//
+// Inputs
+// itemType [string]: The item types counted.
+//
+// Output
+// [object]: The query for ApiClient.getItems.
+export function countQuery(itemType) {
+    return { IncludeItemTypes: itemType, Recursive: true, Limit: 0 };
+}
+
+// rememberItems
+// Adds items to the ones already known, each once, so a picked item is found again by its id.
+//
+// Inputs
+// known [object[]]: The items known so far, which is changed in place.
+// items [object[]]: The items to add.
+//
+// Output
+// [object[]]: The known items.
+export function rememberItems(known, items) {
+    (items || []).forEach(function (item) {
+        if (item && !known.some(function (other) { return sameId(other.Id, item.Id); })) known.push(item);
+    });
+    return known;
+}
+
 // build
 // Builds the page and wires it through createBractPage.
 //
@@ -158,7 +246,9 @@ function build(view) {
     }
 
     function loadConfig() {
-        Promise.all([shared.getConfig(), loadAssignableItems(), fetchLogos(), loadBackdropText()]).then(function (results) {
+        shared.getConfig().then(function (config) {
+            return Promise.all([config, loadAssignableItems(config), fetchLogos(), loadBackdropText()]);
+        }).then(function (results) {
             fullConfig = results[0];
             fullConfig.Profiles = fullConfig.Profiles || [];
             fullConfig.PosterConfigurations = fullConfig.PosterConfigurations || [];
@@ -582,23 +672,38 @@ function build(view) {
         }
     ];
 
-    function loadAssignableItems() {
+    // loadAssignableItems
+    // Reads back the items every profile has assigned, and counts the items of each kind, so the pickers show them without loading the library.
+    //
+    // Inputs
+    // config [object]: The plugin configuration, whose profiles name the assigned ids.
+    //
+    // Output
+    // [Promise]: Resolves once every kind has its items and count.
+    function loadAssignableItems(config) {
+        var userId = ApiClient.getCurrentUserId();
+        var profiles = (config && config.Profiles) || [];
+
         return Promise.all(TARGETS.map(function (target) {
-            var request = ApiClient.getItems(ApiClient.getCurrentUserId(), {
-                IncludeItemTypes: target.itemType,
-                Recursive: true,
-                SortBy: 'SortName',
-                SortOrder: 'Ascending',
-                Fields: 'Overview,ProductionYear'
-            }).then(function (result) {
-                return result.Items || [];
+            var ids = [];
+            profiles.forEach(function (profile) {
+                if (profile && Array.isArray(profile[target.key])) ids.push.apply(ids, profile[target.key]);
             });
 
-            return request.then(function (items) {
-                target.items = items;
+            var assigned = Promise.all(assignedQueries(target.itemType, ids).map(function (query) {
+                return ApiClient.getItems(userId, query).then(function (result) { return (result && result.Items) || []; });
+            }));
+            var count = ApiClient.getItems(userId, countQuery(target.itemType)).then(function (result) {
+                return (result && result.TotalRecordCount) || 0;
+            });
+
+            return Promise.all([assigned, count]).then(function (results) {
+                target.items = rememberItems([], [].concat.apply([], results[0]));
+                target.total = results[1];
             }).catch(function (error) {
                 console.error('Failed to load ' + target.noun + ':', error);
                 target.items = [];
+                target.total = 0;
             });
         }));
     }
@@ -657,7 +762,7 @@ function build(view) {
     }
 
     // buildPicker
-    // Draws a Stolon Media Picker over the loaded items of one kind. Items another profile holds are left out of the results.
+    // Draws a Stolon Media Picker that searches the server for one kind of item, a page at a time. Items another profile holds are left out of the results.
     //
     // Inputs
     // profile [object]: The profile on screen.
@@ -673,18 +778,20 @@ function build(view) {
             value: picked,
             placeholder: target.search,
             emptyText: target.empty,
-            noResultsText: target.items.length ? target.noMatch : target.missing,
+            noResultsText: target.total ? target.noMatch : target.missing,
             typeLabels: TYPE_LABELS,
             minChars: 1,
             searchFn: function (query) {
-                var wanted = query.toLowerCase();
                 var elsewhere = getAssignedElsewhere(target);
-                return Promise.resolve(target.items.filter(function (item) {
-                    return String(item.Name || '').toLowerCase().indexOf(wanted) !== -1
-                        && !elsewhere.some(function (other) { return sameId(other, item.Id); });
-                }));
+                return ApiClient.getItems(ApiClient.getCurrentUserId(), searchQuery(target.itemType, query, elsewhere.length)).then(function (result) {
+                    return ((result && result.Items) || []).filter(function (item) {
+                        return !elsewhere.some(function (other) { return sameId(other, item.Id); });
+                    });
+                });
             },
             onChange: function (items) {
+                rememberItems(target.items, items);
+
                 // An id whose item is not in the library today stays assigned, as it was stored.
                 var unknown = assignedIds(profile, target).filter(function (id) { return !findItem(target, id); });
                 profile[target.key] = items.map(function (item) { return item.Id; }).concat(unknown);

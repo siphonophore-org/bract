@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +18,7 @@ namespace Jellyfin.Plugin.Bract.Services
     /// Produces the bitmaps artwork is drawn on: extracted frames from the item's shared frame pool,
     /// the series backdrop, or a blank canvas, each cropped and brightened for the render.
     /// </summary>
+    [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The render gate is a SemaphoreSlim whose wait handle is never used, so it holds nothing to release.")]
     public class CanvasService
     {
         private const int DefaultHeight = 1080;
@@ -26,18 +28,37 @@ namespace Jellyfin.Plugin.Bract.Services
         private readonly FramePoolService _framePool;
         private readonly CroppingService _croppingService;
         private readonly BrightnessService _brightnessService;
+        private readonly SemaphoreSlim _renderGate;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CanvasService"/> class.
+        /// </summary>
+        /// <param name="logger">Logs canvases that cannot be made.</param>
+        /// <param name="framePool">Holds the extracted frames canvases are cut from.</param>
+        /// <param name="croppingService">Crops each canvas to the render's shape.</param>
+        /// <param name="brightnessService">Brightens HDR frames.</param>
+        /// <param name="maxConcurrentRenders">How many canvases may be held and drawn at once, or 0 for <see cref="DefaultConcurrentRenders"/>.</param>
         public CanvasService(
             ILogger<CanvasService> logger,
             FramePoolService framePool,
             CroppingService croppingService,
-            BrightnessService brightnessService)
+            BrightnessService brightnessService,
+            int maxConcurrentRenders = 0)
         {
             _logger = logger;
             _framePool = framePool;
             _croppingService = croppingService;
             _brightnessService = brightnessService;
+
+            var limit = maxConcurrentRenders > 0 ? maxConcurrentRenders : DefaultConcurrentRenders;
+            _renderGate = new SemaphoreSlim(limit, limit);
         }
+
+        /// <summary>
+        /// Gets how many canvases are held and drawn at once across every item, half the cores and at most 4. Each holds
+        /// full size bitmaps, so a library refresh drawing many items at once stays within a few of them.
+        /// </summary>
+        public static int DefaultConcurrentRenders => Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 
         /// <summary>
         /// Draws up to <paramref name="count"/> poster canvases, starting at rank
@@ -96,18 +117,13 @@ namespace Jellyfin.Plugin.Bract.Services
                     return;
                 }
 
-                if (settings.CanvasSource != CanvasSource.None)
+                if (settings.CanvasSource != CanvasSource.None
+                    && await VisitWithinLimitAsync(() => LoadSeriesBackdropCanvas(subject.VideoMetadata, settings), visit, cancellationToken).ConfigureAwait(false))
                 {
-                    using var backdrop = LoadSeriesBackdropCanvas(subject.VideoMetadata, settings);
-                    if (backdrop != null)
-                    {
-                        visit(backdrop);
-                        return;
-                    }
+                    return;
                 }
 
-                using var blank = CreateFallbackCanvas(subject.VideoMetadata, shape);
-                visit(blank);
+                await VisitWithinLimitAsync(() => CreateFallbackCanvas(subject.VideoMetadata, shape), visit, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -221,20 +237,25 @@ namespace Jellyfin.Plugin.Bract.Services
                     break;
                 }
 
-                using var canvas = PrepareFrame(lease.Paths[index], settings);
-                if (canvas == null)
-                {
-                    continue;
-                }
+                var first = visited == 0;
+                var drawn = await VisitWithinLimitAsync(
+                    () => PrepareFrame(lease.Paths[index], settings),
+                    canvas =>
+                    {
+                        if (first)
+                        {
+                            subject.VideoMetadata.VideoWidth = canvas.Width;
+                            subject.VideoMetadata.VideoHeight = canvas.Height;
+                        }
 
-                if (visited == 0)
-                {
-                    subject.VideoMetadata.VideoWidth = canvas.Width;
-                    subject.VideoMetadata.VideoHeight = canvas.Height;
-                }
+                        visit(canvas);
+                    },
+                    cancellationToken).ConfigureAwait(false);
 
-                visit(canvas);
-                visited++;
+                if (drawn)
+                {
+                    visited++;
+                }
             }
 
             return visited;
@@ -274,17 +295,37 @@ namespace Jellyfin.Plugin.Bract.Services
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                using var grid = ComposeGrid(lease.Paths, (rankOffset + candidate) * cells, cells, settings);
-                if (grid == null)
+                var offset = (rankOffset + candidate) * cells;
+                if (await VisitWithinLimitAsync(() => ComposeGrid(lease.Paths, offset, cells, settings), visit, cancellationToken).ConfigureAwait(false))
                 {
-                    continue;
+                    visited++;
                 }
-
-                visit(grid);
-                visited++;
             }
 
             return visited;
+        }
+
+        // VisitWithinLimitAsync
+        // Makes one canvas, hands it to the visitor, and disposes it, inside the render limit, so only that many full size
+        // canvases exist at once however many items are drawn together. Returns false when no canvas could be made.
+        private async Task<bool> VisitWithinLimitAsync(Func<SKBitmap?> make, Action<SKBitmap> visit, CancellationToken cancellationToken)
+        {
+            await _renderGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                using var canvas = make();
+                if (canvas == null)
+                {
+                    return false;
+                }
+
+                visit(canvas);
+                return true;
+            }
+            finally
+            {
+                _renderGate.Release();
+            }
         }
 
         // ComposeGrid
