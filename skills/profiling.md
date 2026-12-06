@@ -80,6 +80,8 @@ These causes are common. Check each against the code before you measure anything
 | A series' episodes walked once per image type | Each type builds the item afresh, so the walk goes through `ArtworkSources.GetPlayableSources`, which remembers a parent's answer for a minute |
 | Text measured again and again while fitting a title | The fit tries every candidate at full cost |
 | A log string built in a hot loop | The string is built even when the level is off |
+| A Jellyfin event handler that does the work itself | A library scan fires it for every item, so queue the work and return |
+| A library query with no `Limit` or type filter | It reads the whole library on every call |
 
 If the code shows the cause, a Tier 1 test is enough to prove it.
 
