@@ -364,7 +364,8 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         }
 
         // RenderStaticGraphic
-        // Loads and draws a static graphic image within the safe area.
+        // Loads and draws a static graphic image within the safe area, over its shadow or bloom
+        // when it has one.
         private void RenderStaticGraphic(SKCanvas skCanvas, PosterSettings settings, int width, int height)
         {
             if (string.IsNullOrEmpty(settings.GraphicPath))
@@ -386,13 +387,12 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 ApplySafeAreaConstraints(width, height, settings, out float safeWidth, out float safeHeight, out float safeLeft, out float safeTop);
                 var graphicRect = CalculateGraphicRect(graphicBitmap, width, height, safeLeft, safeTop, safeWidth, safeHeight, settings);
 
-                // A graphic set where the text goes used to be drawn behind it. It now steps aside
-                // to the nearest clear band, keeping the side it was aligned to.
+                // A graphic set where the text or logo goes steps aside to the nearest clear band,
+                // keeping the side it was aligned to.
                 graphicRect = Layout.Avoid(graphicRect, SKRect.Create(safeLeft, safeTop, safeWidth, safeHeight));
-                Layout.Claim(graphicRect);
+                Layout.Claim(Claimed(graphicRect, settings.GraphicBacking));
 
-                using var graphicPaint = new SKPaint { IsAntialias = true };
-                PaintFactory.DrawBitmap(skCanvas, graphicBitmap, graphicRect, graphicPaint);
+                DrawWithBacking(skCanvas, graphicRect, settings.GraphicBacking, settings.GraphicBackingColor, paint => PaintFactory.DrawBitmap(skCanvas, graphicBitmap, graphicRect, paint));
             }
             catch (Exception ex)
             {

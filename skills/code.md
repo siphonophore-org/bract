@@ -218,6 +218,7 @@ Outside the plugin project, `Jellyfin.Plugin.Bract.Tests/` holds the xUnit tests
 * A style's `MeasureTypography` reports every place its text lands, one rectangle each, such as both border lines on Frame or the sideways column and the number on Fade. Report text that is part of the artwork too, like Striped's sash, so the logo keeps off it. A style whose canvas sets a panel of its own artwork, like Split's poster, claims it in `RenderCanvas`.
 * Measure and draw from one routine that takes a nullable canvas, so the measured area cannot drift from what is drawn.
 * Report the ink of focal text, like Numeral's numeral, rather than the room it was sized for, so the logo can sit beside it. The base generator grows every reported area by the reach of the title's and subtitle's effects, from `Lettering.Reach`.
+* The logo and the static graphic claim their rect grown by the reach of their shadow or bloom, from `Claimed`, so a later layer keeps clear of it. A shadow is cast from the image's own shape, and a bloom is a blurred rounded pool around its box.
 * After changing a style's layout, render every style with **Show the logo** on, from temporary templates in `docs/examples/`, and look at each one before removing them.
 
 ### Fonts

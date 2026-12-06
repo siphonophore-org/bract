@@ -273,6 +273,18 @@
                                     <select is="emby-select" id="selectLogoTextDesign" data-setting="LogoTextDesign"></select>
                                     <div class="fieldDescription"></div>
                                 </div>
+                                <div class="inputContainer">
+                                    <label for="selectLogoBacking"></label>
+                                    <select is="emby-select" id="selectLogoBacking" data-setting="LogoBacking" data-default="None"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div id="logoBackingColor" class="bract-field">
+                                    <label for="txtLogoBackingColor"></label>
+                                    <div data-color-field>
+                                        <input type="hidden" id="txtLogoBackingColor" data-setting="LogoBackingColor" data-fallback="#B3000000" />
+                                    </div>
+                                    <div class="fieldDescription"></div>
+                                </div>
                             </div>
 
                         </div>
@@ -307,6 +319,18 @@
                                 <div class="inputContainer">
                                     <label for="txtGraphicSize"></label>
                                     <input is="emby-input" type="number" id="txtGraphicSize" min="1.0" max="100.0" data-setting="GraphicSize" data-type="number" />
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div class="inputContainer">
+                                    <label for="selectGraphicBacking"></label>
+                                    <select is="emby-select" id="selectGraphicBacking" data-setting="GraphicBacking" data-default="None"></select>
+                                    <div class="fieldDescription"></div>
+                                </div>
+                                <div id="graphicBackingColor" class="bract-field">
+                                    <label for="txtGraphicBackingColor"></label>
+                                    <div data-color-field>
+                                        <input type="hidden" id="txtGraphicBackingColor" data-setting="GraphicBackingColor" data-fallback="#B3000000" />
+                                    </div>
                                     <div class="fieldDescription"></div>
                                 </div>
                             </div>

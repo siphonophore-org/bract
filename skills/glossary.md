@@ -48,6 +48,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Show the logo | Draws the item's logo on a design, in the space the text leaves. Any style can show it | `ShowLogo` | Logo style, logo poster |
 | When there is no logo | What a design shows in the logo's place for an item with no logo, nothing or a text logo | `LogoFallback` | Logo fallback, missing logo |
 | Text logo design | The logo design from **Logos** that draws the name when an item has no logo | `LogoTextDesign` | Fallback logo, text logo style |
+| Behind the logo, Behind the graphic | A drop shadow or a bloom drawn behind the logo or the static graphic, so it stands out from the picture | `Backing` | Backdrop, halo, underlay |
 | Static graphic | An image file drawn on every poster of a design | `GraphicPath` | Watermark, overlay image |
 | Title | The item's own name, the large line | `ShowPrimary`, `Primary*` | Primary text, heading |
 | Subtitle | The smaller line, such as S01E05 or SEASON 2 | `ShowSecondary`, `Secondary*` | Secondary text, episode info |

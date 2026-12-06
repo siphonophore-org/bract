@@ -190,6 +190,8 @@ Every design can show the item's logo. The logo is the one selected for the item
 * **Logo height**: the tallest the logo is drawn, as a percent of the poster's short side. A wide logo is drawn shorter so it fits the width. Default 30.
 * **When there is no logo**: Nothing leaves the space empty. Text draws the item's name as a text logo, with all the style of a logo design. Default Text.
 * **Text logo design**: the logo design from the [Logos](#logos) tool that draws the name, shown when the fallback is Text. Its font, colors, fill, outline, effect, warp, spacing, and small linking words all apply, laid out in the room the logo has. A frame fill takes its picture from the poster's own image. A removed logo design uses the first one. Default the first logo design.
+* **Behind the logo**: Nothing, Drop shadow, or Bloom, to help the logo stand out from a busy picture. Drop shadow casts a soft shadow of the logo's own shape, down and to the right. Bloom is a soft pool of color just larger than the logo. The graphic keeps clear of either. Default Nothing.
+* **Shadow or bloom color**: ARGB hex color for the shadow or bloom, shown when there is one. Its alpha sets how strong it is. Default black at 70%.
 
 ## Static Graphic
 
@@ -197,6 +199,8 @@ Every design can show the item's logo. The logo is the one selected for the item
 * **Graphic position**: vertical placement. Top, Center, or Bottom. Default Center.
 * **Graphic alignment**: horizontal placement. Left, Center, or Right. Default Center.
 * **Graphic size (%)**: size of the graphic as a percent of the poster's short side. The graphic keeps its own proportions inside that size, so it is never stretched. Default 25.
+* **Behind the graphic**: Nothing, Drop shadow, or Bloom, drawn the same way as behind the logo. Default Nothing.
+* **Shadow or bloom color**: ARGB hex color for the graphic's shadow or bloom, shown when there is one. Default black at 70%.
 
 ## Title
 

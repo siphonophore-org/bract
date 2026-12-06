@@ -67,6 +67,7 @@
     <JellyfinString Include="Images" />
     <JellyfinString Include="LabelBundled" />
     <JellyfinString Include="LabelCollection" />
+    <JellyfinString Include="LabelDropShadow" />
     <JellyfinString Include="LabelFolder" />
     <JellyfinString Include="LabelFont" />
     <JellyfinString Include="LabelOriginalTitle" />

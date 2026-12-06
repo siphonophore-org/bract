@@ -30,8 +30,8 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
         // RenderLogo
         // Draws the logo in the largest space the text leaves clear for its shape, placed by the
-        // logo's position and alignment and no taller than its height setting, then claims it so
-        // later layers keep clear. With no logo, the fallback decides between the name as a text
+        // logo's position and alignment and no taller than its height setting, over its shadow or
+        // bloom when it has one, then claims it so later layers keep clear. With no logo, the fallback decides between the name as a text
         // logo and nothing.
         protected void RenderLogo(SKCanvas canvas, ArtworkSubject subject, PosterSettings settings, int width, int height)
         {
@@ -84,10 +84,10 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             };
 
             var rect = SKRect.Create(x, y, logoWidth, logoHeight);
-            Layout.Claim(rect);
+            Layout.Claim(Claimed(rect, settings.LogoBacking));
 
-            using var paint = new SKPaint { IsAntialias = true };
-            canvas.DrawImage(logo, rect, new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
+            var sampling = new SKSamplingOptions(SKCubicResampler.Mitchell);
+            DrawWithBacking(canvas, rect, settings.LogoBacking, settings.LogoBackingColor, paint => canvas.DrawImage(logo, rect, sampling, paint));
         }
 
         // LogoArea

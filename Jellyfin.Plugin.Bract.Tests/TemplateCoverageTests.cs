@@ -263,7 +263,7 @@ public class TemplateCoverageTests
     }
 
     /// <summary>
-    /// The logo examples each show the logo, on more than one style, and one draws the name as a
+    /// The logo examples each show the logo, on more than one style, and some draw the name as a
     /// text logo for a show with no logo of its own.
     /// </summary>
     [Fact]
@@ -278,7 +278,7 @@ public class TemplateCoverageTests
         var withoutLogo = Directory.GetFiles(Path.Combine(ExamplesDirectory(), LogoGroup), "Template.json", SearchOption.AllDirectories)
             .Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement)
             .Count(root => root.TryGetProperty("withoutLogo", out var value) && value.GetBoolean());
-        Assert.Equal(1, withoutLogo);
+        Assert.True(withoutLogo > 0, "No logo example draws a text logo.");
     }
 
     /// <summary>No template uses the Logo style, which is kept only so older designs read.</summary>

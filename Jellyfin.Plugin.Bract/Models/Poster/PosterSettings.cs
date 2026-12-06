@@ -109,6 +109,12 @@ namespace Jellyfin.Plugin.Bract.Models
         [Display(Name = TranslationKeys.LabelLogoHeight, Description = TranslationKeys.LogoHeightHelp)]
         public float LogoHeight { get; set; } = 30.0f;
 
+        [Display(Name = TranslationKeys.LabelBehindTheLogo, Description = TranslationKeys.LogoBackingHelp)]
+        public Backing LogoBacking { get; set; } = Backing.None;
+
+        [Display(Name = TranslationKeys.LabelShadowOrBloomColor, Description = TranslationKeys.BackingColorHelp)]
+        public string LogoBackingColor { get; set; } = "#B3000000";
+
         public float BrightenHDR { get; set; }
 
         [Display(Name = TranslationKeys.LabelFillStrategy, Description = TranslationKeys.PosterFillHelp)]
@@ -273,6 +279,12 @@ namespace Jellyfin.Plugin.Bract.Models
 
         [Display(Name = TranslationKeys.LabelGraphicAlignment, Description = TranslationKeys.GraphicAlignmentHelp)]
         public Alignment GraphicAlignment { get; set; } = Alignment.Center;
+
+        [Display(Name = TranslationKeys.LabelBehindTheGraphic, Description = TranslationKeys.GraphicBackingHelp)]
+        public Backing GraphicBacking { get; set; } = Backing.None;
+
+        [Display(Name = TranslationKeys.LabelShadowOrBloomColor, Description = TranslationKeys.BackingColorHelp)]
+        public string GraphicBackingColor { get; set; } = "#B3000000";
 
         /// <summary>
         /// Creates a shallow copy for per-episode render-time adjustments (e.g. palette-derived

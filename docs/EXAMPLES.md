@@ -828,7 +828,7 @@ Fade with a corner-to-corner wash instead of a flat tint.
 
 ## Logo
 
-Any design can show the item's logo, set under **Logo**. It sits in the space the text leaves. When an item has no logo, **When there is no logo** draws nothing or the name as a text logo with a design from the **Logos** tool.
+Any design can show the item's logo, set under **Logo**. It sits in the space the text leaves. When an item has no logo, **When there is no logo** draws nothing or the name as a text logo with a design from the **Logos** tool. **Behind the logo** can set it on a drop shadow or a bloom.
 
 ### Standard with Logo
 
@@ -930,6 +930,74 @@ A show with no logo of its own. Its name is drawn as a text logo with the [Sunse
 ![Episode 8](examples/WithLogo/TextLogo/Example8.png)
 ![Episode 9](examples/WithLogo/TextLogo/Example9.png)
 ![Episode 10](examples/WithLogo/TextLogo/Example10.png)
+</div>
+
+### Logo with a Drop Shadow
+
+A show with no logo of its own, drawn with the [Storybook](LogoExamples.md) logo design. With no overlay, **Behind the logo** set to Drop shadow lifts it off the frame.
+
+[Download this template](examples/WithLogo/Shadow/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WithLogo/Shadow/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WithLogo/Shadow/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WithLogo/Shadow/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WithLogo/Shadow/Example1.png)
+![Episode 2](examples/WithLogo/Shadow/Example2.png)
+![Episode 3](examples/WithLogo/Shadow/Example3.png)
+![Episode 4](examples/WithLogo/Shadow/Example4.png)
+![Episode 5](examples/WithLogo/Shadow/Example5.png)
+![Episode 6](examples/WithLogo/Shadow/Example6.png)
+![Episode 7](examples/WithLogo/Shadow/Example7.png)
+![Episode 8](examples/WithLogo/Shadow/Example8.png)
+![Episode 9](examples/WithLogo/Shadow/Example9.png)
+![Episode 10](examples/WithLogo/Shadow/Example10.png)
+</div>
+
+### Logo with a Bloom
+
+A show with no logo of its own, drawn with the [Sunset Arch](LogoExamples.md) logo design. With no overlay, **Behind the logo** set to Bloom sets it on a soft dark pool just larger than it.
+
+[Download this template](examples/WithLogo/Bloom/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Series](examples/WithLogo/Bloom/Series.png)
+<figcaption>Series</figcaption>
+</figure>
+<figure markdown="span">
+![Season](examples/WithLogo/Bloom/Season.png)
+<figcaption>Season</figcaption>
+</figure>
+<figure markdown="span">
+![Movie](examples/WithLogo/Bloom/Movie.png)
+<figcaption>Movie</figcaption>
+</figure>
+</div>
+
+<div class="bract-episodes" markdown>
+![Episode 1](examples/WithLogo/Bloom/Example1.png)
+![Episode 2](examples/WithLogo/Bloom/Example2.png)
+![Episode 3](examples/WithLogo/Bloom/Example3.png)
+![Episode 4](examples/WithLogo/Bloom/Example4.png)
+![Episode 5](examples/WithLogo/Bloom/Example5.png)
+![Episode 6](examples/WithLogo/Bloom/Example6.png)
+![Episode 7](examples/WithLogo/Bloom/Example7.png)
+![Episode 8](examples/WithLogo/Bloom/Example8.png)
+![Episode 9](examples/WithLogo/Bloom/Example9.png)
+![Episode 10](examples/WithLogo/Bloom/Example10.png)
 </div>
 
 ## Word Art

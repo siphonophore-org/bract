@@ -39,6 +39,7 @@ The item's logo when the design shows it, then an optional static graphic, both 
 
 - The logo selected for the item, its season, or its series, placed in the largest space the text leaves clear for its shape, or the item's name drawn with a logo design when there is none
 - A static graphic that steps aside from the text and the logo
+- A drop shadow of its own shape or a soft bloom just larger than it behind either one, when the design asks for it, with the reach of either kept clear by the layers after it
 - User configurable file path for custom graphics
 - Automatic sizing and positioning within safe area boundaries
 - Supports PNG, JPG, and WEBP formats

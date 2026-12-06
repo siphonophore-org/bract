@@ -828,6 +828,10 @@ function build(view) {
         shared.bindReveal('chkShowLogo', 'logoOptions');
         shared.setVisible('logoTextDesignField', view.querySelector('#selectLogoFallback').value === 'Text');
 
+        // The shadow or bloom color shows once there is a shadow or bloom behind the logo or graphic.
+        shared.setVisible('logoBackingColor', view.querySelector('#selectLogoBacking').value !== 'None');
+        shared.setVisible('graphicBackingColor', view.querySelector('#selectGraphicBacking').value !== 'None');
+
         updatePaletteMode();
         disableHiddenFields(view.querySelector('#BractPostersForm'));
     }
@@ -899,6 +903,7 @@ function build(view) {
         var visibilityControls = [
             '#selectPosterStyle', '#chkShowPrimary', '#chkShowSecondary', '#selectCanvasSource',
             '#selectPosterFill', '#selectOverlayGradient', '#chkShowLogo', '#selectLogoFallback',
+            '#selectLogoBacking', '#selectGraphicBacking',
             '#selectPrimaryFill', '#selectSecondaryFill', '#chkPrimaryOutline', '#chkSecondaryOutline',
             '#selectPrimaryEffect', '#selectSecondaryEffect',
             '#chkSecondaryUseCustomFont', '#chkPrimaryUseCustomFont', '#chkPaletteDerivedColors'

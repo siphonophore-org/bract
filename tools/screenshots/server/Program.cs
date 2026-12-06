@@ -167,7 +167,7 @@ static object BuildConfig()
     var logo = new Guid("33333333-3333-3333-3333-333333333333");
     var cfg = new Jellyfin.Plugin.Bract.Configuration.PluginConfiguration();
     cfg.PosterConfigurations.Add(new PosterConfiguration { Id = def, Name = "Default", IsDefault = true, Settings = new PosterSettings { PrimaryFontFamily = "Montserrat", PrimaryFontStyle = "Bold", SecondaryFontFamily = "Montserrat", SecondaryFontStyle = "Bold" } });
-    cfg.PosterConfigurations.Add(new PosterConfiguration { Id = bold, Name = "Bold Title", Settings = new PosterSettings { PosterStyle = PosterStyle.Brush, PrimaryFontFamily = "Bebas Neue", PrimaryFontStyle = "Normal", PrimaryFontSize = 14, CutoutBorder = false, OverlayColor = "#F0141414", SecondaryFontFamily = "Oswald", SecondaryFontStyle = "Bold", ShowLogo = true, LogoHeight = 24, LogoTextDesign = logo } });
+    cfg.PosterConfigurations.Add(new PosterConfiguration { Id = bold, Name = "Bold Title", Settings = new PosterSettings { PosterStyle = PosterStyle.Brush, PrimaryFontFamily = "Bebas Neue", PrimaryFontStyle = "Normal", PrimaryFontSize = 14, CutoutBorder = false, OverlayColor = "#F0141414", SecondaryFontFamily = "Oswald", SecondaryFontStyle = "Bold", ShowLogo = true, LogoHeight = 24, LogoTextDesign = logo, LogoBacking = Backing.Bloom } });
     Jellyfin.Plugin.Bract.Models.ArtworkProfile Make(string id, string name, bool isDefault)
     {
         var p = new Jellyfin.Plugin.Bract.Models.ArtworkProfile { Id = new Guid(id), Name = name, IsDefault = isDefault };
