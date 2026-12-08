@@ -313,6 +313,9 @@ namespace Jellyfin.Plugin.Bract.Services
             await _renderGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
+                // A wait cancelled as a place frees can still take the place, so it is checked again before drawing.
+                cancellationToken.ThrowIfCancellationRequested();
+
                 using var canvas = make();
                 if (canvas == null)
                 {
