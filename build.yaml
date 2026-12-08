@@ -2,7 +2,7 @@
 name: "Bract"
 guid: "b6b83f06-4eb5-406f-ad05-492abd7deb6e"
 imageUrl: "https://raw.githubusercontent.com/siphonophore-org/siphonophore/main/brand/bract/catalog.svg"
-version: "12.4.1.1"
+version: "12.4.1.2"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Generates custom artwork for videos and folders in your Jellyfin library."
@@ -13,11 +13,9 @@ owner: "siphonophore"
 artifacts:
 - "Jellyfin.Plugin.Bract.dll"
 changelog:
-  added:
-  - "Behind the logo and Behind the graphic on every design, which draw a drop shadow or a soft bloom behind it in a color you pick, so it stands out from the picture. Both are off by default"
   fixed:
   - "The Profiles tool loaded every series, film, video, collection, and folder in the library when it opened. It reads back only the assigned items, and searches the server as you type"
   - "A refresh of a large library could draw many images at once and hold a lot of memory. Bract draws as many at once as half the server's cores, and never more than four"
   developer:
-  - "Uses Siphonophore.Stolon 12.4.34"
-  - "Logo examples with a drop shadow and a bloom sit in docs/examples/WithLogo"
+  - "Uses Siphonophore.Stolon 12.4.37"
+  - "The Microsoft.Extensions packages are for compiling only and never ship beside the plugin"
