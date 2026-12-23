@@ -232,11 +232,14 @@ public static class PosterComposer
 
     // DrawBackground
     // The first poster blown up, blurred, and darkened. It is blurred at a fraction of the size
-    // and enlarged after, which looks the same and costs next to nothing.
+    // and enlarged after, which looks the same and costs next to nothing. The small picture has a
+    // margin the blur can fade into, which is cut off again so the edges stay as bright as the rest.
     private static void DrawBackground(SKCanvas canvas, SKBitmap poster, int width, int height, SKColorFilter? filter)
     {
         const int Shrink = 20;
-        using var small = new SKBitmap(Math.Max(1, width / Shrink), Math.Max(1, height / Shrink), SKColorType.Rgba8888, SKAlphaType.Premul);
+        const int Margin = 8;
+        var inner = SKRect.Create(Margin, Margin, Math.Max(1, width / Shrink), Math.Max(1, height / Shrink));
+        using var small = new SKBitmap((int)inner.Width + (Margin * 2), (int)inner.Height + (Margin * 2), SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var smallCanvas = new SKCanvas(small))
         {
             smallCanvas.Clear(SKColors.Black);
@@ -248,7 +251,9 @@ public static class PosterComposer
             smallCanvas.Restore();
         }
 
-        PaintFactory.DrawBitmap(canvas, small, SKRect.Create(width, height));
+        var scaleX = width / inner.Width;
+        var scaleY = height / inner.Height;
+        PaintFactory.DrawBitmap(canvas, small, SKRect.Create(-Margin * scaleX, -Margin * scaleY, small.Width * scaleX, small.Height * scaleY));
         canvas.DrawColor(SKColors.Black.WithAlpha(BackgroundShade), SKBlendMode.SrcOver);
     }
 
