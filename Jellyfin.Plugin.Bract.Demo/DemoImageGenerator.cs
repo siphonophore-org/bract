@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services;
 using Jellyfin.Plugin.Bract.Services.Posters;
@@ -25,6 +26,11 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
 
         private const string MovieName = "Feature Film";
         private const int MovieYear = 2024;
+
+        // What a group of films is named and holds, for the examples drawn from posters.
+        private const string GroupName = "Film Collection";
+        private const int GroupFirstYear = 2008;
+        private const int GroupCount = 12;
 
         // The made-up show names every logo example is drawn for. They differ in length and in
         // their small linking words, and each is picked by name a different palette and warp, so
@@ -89,6 +95,19 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                     var exampleName = Path.GetFileName(templateDir);
                     _logger.LogInformation("Processing template {Template}", exampleName);
 
+                    // Only a group holds posters, so a design made of them is drawn for a
+                    // collection, a playlist, and a folder, one in each shape.
+                    if (await UsesPostersAsync(templateFile))
+                    {
+                        foreach (var kind in new[] { ArtworkItemKind.Collection, ArtworkItemKind.Playlist, ArtworkItemKind.Folder })
+                        {
+                            await GenerateDemoForTemplateAsync(templateFile, templateDir!, kind, null);
+                        }
+
+                        _logger.LogInformation("✓ Generated all demos for {Template}", exampleName);
+                        continue;
+                    }
+
                     // Ten landscape episodes, then the same design as the portrait posters a
                     // profile asks it for, since every design draws every kind.
                     for (int episodeNumber = 1; episodeNumber <= 10; episodeNumber++)
@@ -123,6 +142,15 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
             }
 
             _logger.LogInformation("Demo generation complete");
+        }
+
+        // UsesPostersAsync
+        // Whether a template's canvas is made of posters.
+        private static async Task<bool> UsesPostersAsync(string templatePath)
+        {
+            using var template = JsonDocument.Parse(await File.ReadAllTextAsync(templatePath));
+            return template.RootElement.GetProperty("settings").TryGetProperty("CanvasSource", out var source)
+                && string.Equals(source.GetString(), nameof(CanvasSource.Posters), StringComparison.OrdinalIgnoreCase);
         }
 
         // GenerateDemoForTemplateAsync
@@ -225,6 +253,14 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                     VideoMetadata = videoMetadata
                 },
 
+                { } group when group.IsGroup() => new ArtworkSubject
+                {
+                    Kind = group,
+                    SeriesName = GroupName,
+                    Summary = new GroupSummary(BaseItemKind.Movie, GroupCount, GroupFirstYear, MovieYear, null),
+                    VideoMetadata = videoMetadata
+                },
+
                 _ => new ArtworkSubject
                 {
                     Kind = ArtworkItemKind.Series,
@@ -233,7 +269,12 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
                 }
             };
 
-            settings.Shape = kind == ArtworkItemKind.Episode ? ArtworkShape.Landscape : ArtworkShape.Portrait;
+            settings.Shape = kind switch
+            {
+                ArtworkItemKind.Episode or ArtworkItemKind.Folder => ArtworkShape.Landscape,
+                ArtworkItemKind.Playlist => ArtworkShape.Square,
+                _ => ArtworkShape.Portrait
+            };
 
             // Render using the shared crop + generate pipeline (the same code path the live
             // preview and runtime use), so demos and previews can never drift apart.
@@ -250,8 +291,8 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
             {
                 ArtworkItemKind.Episode => $"Example{episodeNumber ?? 1}.png",
                 ArtworkItemKind.Season => "Season.png",
-                ArtworkItemKind.Movie => "Movie.png",
-                _ => "Series.png"
+                ArtworkItemKind.Series => "Series.png",
+                _ => $"{kind}.png"
             });
             await File.WriteAllBytesAsync(outputPath, imageBytes).ConfigureAwait(false);
         }

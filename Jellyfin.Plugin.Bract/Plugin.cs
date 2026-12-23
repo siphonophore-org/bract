@@ -20,7 +20,7 @@ namespace Jellyfin.Plugin.Bract
         public override string Name => "Bract";
         public override Guid Id => Guid.Parse("b6b83f06-4eb5-406f-ad05-492abd7deb6e");
 
-        public override string Description => "Generates posters, thumbs, logos, and backdrops for series, seasons, episodes, films, and other videos from their video.";
+        public override string Description => "Generates posters, thumbs, logos, and backdrops for series, seasons, episodes, films, other videos, collections, folders, and playlists.";
 
         private readonly PosterConfigurationService _posterConfigService;
         private readonly FramePoolService _framePool;

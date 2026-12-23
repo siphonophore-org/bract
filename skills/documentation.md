@@ -286,7 +286,7 @@ changelog:
 
 * [ ] Nothing describes an earlier version, a removed feature, or a fixed bug.
 * [ ] Every UI label matches the page exactly and is bold.
-* [ ] No page names a whole library as something the plugin draws. The targets are series, seasons, episodes, films, videos, collections, and folders.
+* [ ] No page names a whole library as something the plugin draws. The targets are series, seasons, episodes, films, videos, collections, folders, and playlists.
 * [ ] The bundled fonts table in Settings, the README credit, and the fonts the plugin ships name the same nine families.
 * [ ] Every heading is Title Case.
 * [ ] No em dashes, semicolons, or contractions.

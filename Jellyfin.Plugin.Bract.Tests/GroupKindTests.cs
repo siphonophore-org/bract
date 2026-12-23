@@ -21,6 +21,14 @@ public class GroupKindTests
         Assert.Equal(ArtworkItemKind.Collection, ArtworkService.GetKind(new BoxSet()));
     }
 
+    [Theory]
+    [InlineData(MediaType.Video)]
+    [InlineData(MediaType.Unknown)]
+    public void APlaylistThatCanHoldVideoIsAPlaylist(MediaType type)
+    {
+        Assert.Equal(ArtworkItemKind.Playlist, ArtworkService.GetKind(new Playlist { PlaylistMediaType = type }));
+    }
+
     [Fact]
     public void APlainFolderIsAFolder()
     {
@@ -63,7 +71,7 @@ public class GroupKindTests
     {
         Assert.Throws<ArgumentException>(() => ArtworkSubject.FromItem(new CollectionFolder { CollectionType = CollectionType.music }));
         Assert.Throws<ArgumentException>(() => ArtworkSubject.FromItem(new CollectionFolder { CollectionType = CollectionType.movies }));
-        Assert.Throws<ArgumentException>(() => ArtworkSubject.FromItem(new Playlist()));
+        Assert.Throws<ArgumentException>(() => ArtworkSubject.FromItem(new PhotoAlbum()));
     }
 
     [Fact]
@@ -101,13 +109,14 @@ public class GroupKindTests
     {
         Assert.Null(ArtworkService.GetKind(new UserRootFolder()));
         Assert.Null(ArtworkService.GetKind(new AggregateFolder()));
-        Assert.Null(ArtworkService.GetKind(new Playlist()));
+        Assert.Null(ArtworkService.GetKind(new Playlist { PlaylistMediaType = MediaType.Audio }));
         Assert.Null(ArtworkService.GetKind(new PhotoAlbum()));
     }
 
     [Theory]
     [InlineData(ArtworkItemKind.Collection)]
     [InlineData(ArtworkItemKind.Folder)]
+    [InlineData(ArtworkItemKind.Playlist)]
     public void GroupsAreAssignedByTheirOwnId(ArtworkItemKind kind)
     {
         Assert.True(kind.IsGroup());
@@ -128,6 +137,7 @@ public class GroupKindTests
     [Theory]
     [InlineData(ArtworkItemKind.Collection)]
     [InlineData(ArtworkItemKind.Folder)]
+    [InlineData(ArtworkItemKind.Playlist)]
     public void EveryImageIsOfferedForAGroup(ArtworkItemKind kind)
     {
         var offered = ArtworkProfile.SupportedSlots
@@ -160,6 +170,7 @@ public class GroupKindTests
     [Theory]
     [InlineData(ArtworkItemKind.Collection, ArtworkShape.Portrait)]
     [InlineData(ArtworkItemKind.Folder, ArtworkShape.Landscape)]
+    [InlineData(ArtworkItemKind.Playlist, ArtworkShape.Square)]
     public void GroupsHaveTheirOwnPrimaryShape(ArtworkItemKind kind, ArtworkShape expected)
     {
         Assert.Equal(expected, new ArtworkProfile().GetShape(kind, ArtworkSlot.Primary));
@@ -168,6 +179,7 @@ public class GroupKindTests
     [Theory]
     [InlineData(ArtworkItemKind.Collection)]
     [InlineData(ArtworkItemKind.Folder)]
+    [InlineData(ArtworkItemKind.Playlist)]
     public void AnAssignedGroupUsesItsProfile(ArtworkItemKind kind)
     {
         var config = new PluginConfiguration();
@@ -176,7 +188,12 @@ public class GroupKindTests
 
         var custom = new ArtworkProfile { Name = "Custom" };
         var id = Guid.NewGuid();
-        var assigned = kind == ArtworkItemKind.Collection ? custom.CollectionIds : custom.FolderIds;
+        var assigned = kind switch
+        {
+            ArtworkItemKind.Collection => custom.CollectionIds,
+            ArtworkItemKind.Playlist => custom.PlaylistIds,
+            _ => custom.FolderIds
+        };
         assigned.Add(id);
         config.Profiles.Add(custom);
         service.Initialize(config);
@@ -195,7 +212,7 @@ public class GroupKindTests
         var profile = config.Profiles.Single(p => p.IsDefault);
         var added = ArtworkProfile.SupportedSlots.Where(s => s.Kind.IsGroup()).ToList();
 
-        Assert.Equal(8, added.Count);
+        Assert.Equal(12, added.Count);
         Assert.All(added, s => Assert.False(profile.GetSlot(s.Kind, s.Slot)!.Enabled));
     }
 

@@ -21,7 +21,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 
 | Term | Meaning | In Code | Not |
 | :--- | :--- | :--- | :--- |
-| Item | A series, season, episode, film, video, collection, or folder the plugin draws for. A whole library is never one | `ArtworkSubject` | Media, entry |
+| Item | A series, season, episode, film, video, collection, folder, or playlist the plugin draws for. A whole library is never one | `ArtworkSubject` | Media, entry |
 | Kind | Which of those an item is, one row in the **Images** table | `ArtworkItemKind` | Type, category |
 | Film | A movie. The **Images** row and the assignment list read **Movies** | `ArtworkItemKind.Movie` | |
 | Video | A music video or home video that is neither an episode nor a film | `ArtworkItemKind.Video` | Clip, standalone file |
@@ -43,6 +43,8 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Canvas | The picture under everything else, as set by **Canvas background** | `CanvasSource` | Background layer |
 | Frame | One still taken from a video | | Screenshot, snapshot |
 | Grid | A canvas tiled from several frames | `CanvasSource.Grid` | Collage, mosaic |
+| Posters of its items | A canvas made of the posters of the items a group holds, as a Wall, a Fan, or a Row | `CanvasSource.Posters`, `PosterArrangement` | Collage, poster grid |
+| Group | In code only, an item that holds others: a collection, folder, or playlist. A page names the three | `ArtworkItemKind.IsGroup` | Container, parent |
 | Overlay | The color washed over the canvas | `OverlayColor` | Tint, filter |
 | Palette colors | Takes the overlay colors from each image instead of the chosen ones | `PaletteDerivedColors` | Palette-derived, auto color |
 | Show the logo | Draws the item's logo on a design, in the space the text leaves. Any style can show it | `ShowLogo` | Logo style, logo poster |
@@ -51,7 +53,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Behind the logo, Behind the graphic | A drop shadow or a bloom drawn behind the logo or the static graphic, so it stands out from the picture | `Backing` | Backdrop, halo, underlay |
 | Static graphic | An image file drawn on every poster of a design | `GraphicPath` | Watermark, overlay image |
 | Title | The item's own name, the large line | `ShowPrimary`, `Primary*` | Primary text, heading |
-| Subtitle | The smaller line, such as S01E05 or SEASON 2 | `ShowSecondary`, `Secondary*` | Secondary text, episode info |
+| Subtitle | The smaller line, such as S01E05, SEASON 2, or 12 MOVIES | `ShowSecondary`, `Secondary*` | Secondary text, episode info |
 | Safe area | The margin kept clear on every edge | `PosterSafeArea` | Padding, bleed |
 | Element spacing | The gap kept between the logo, title, and subtitle | `ElementSpacing` | Margin |
 | Live preview | The images at the top of the **Designs** and **Logos** tools, drawn from the settings on screen | `PreviewService` | Sample, demo |
@@ -95,7 +97,7 @@ The agreed name for every concept in this plugin. The UI, the docs, messages, an
 | Frame pool | The shared set of frames every image of one item draws from | `FramePoolService` | Cache, frame cache |
 | Parallel extractions | How many frames are extracted at once, across every video | `ParallelExtractions` | Threads, workers |
 | Reuse samples | Lets an item's images draw from overlapping frames | `ReuseSamples` | Share frames |
-| Videos per parent | The most videos a series, season, collection, or folder takes frames from | `VideosPerParent` | Video limit |
+| Videos per parent | The most videos a series, season, collection, folder, or playlist takes frames from | `VideosPerParent` | Video limit |
 | Media segments | Intros, outros, recaps, previews, and commercials a segment provider marks | `MediaSegmentType` | Chapters, markers |
 | Letterboxing | Black bars on a frame, cropped off by **Detect letterboxing** | `EnableLetterboxDetection` | Black bars, borders |
 | Fixed frame seed | A number that makes frame choice repeat | `FixedExtractionSeed` | Random seed |

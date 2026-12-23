@@ -15,7 +15,7 @@ How to write, comment, and test code in this plugin. It covers C#, JavaScript, H
 * Read Stolon from the package this plugin builds against. The package comes from GitHub Packages, through `nuget.config`. The C# source is in `~/.nuget/packages/siphonophore.stolon/<version>/src/`, and the JS typings are in `assets/stolon.d.ts` beside it.
 * Treat the local Stolon checkout as read only. Stolon has its own owner and its own release, so report a gap and wait for the version that closes it.
 * Moving a page's UI to Stolon components is UI work, even on a sensitive tool. Only stored data, routes, authentication, and secret handling are [stop and ask](../starthere.md#stop-and-ask) items.
-* When Stolon differs from the local code it replaces, keep the local behavior in a small step around the Stolon call, and cover it with a test. `LogoDesignStore` reads its file itself, so a damaged file is told apart from a missing one, and writes it through `JsonFileStore`.
+* When Stolon differs from the local code it replaces, keep the local behavior in a small step around the Stolon call, and cover it with a test. `LogoDesignStore` counts an empty file as a first run on top of `JsonFileStore.TryLoad`, which tells a damaged file apart from a missing one.
 
 | Need | Use from Stolon |
 | :--- | :--- |
@@ -26,6 +26,7 @@ How to write, comment, and test code in this plugin. It covers C#, JavaScript, H
 | Paths inside a folder | `PathContainment` and `FileNameSanitizer` |
 | Retry and backoff | `RetryPolicy`, `BackoffPolicy` |
 | Parallel work | `ConcurrentTaskRunner` |
+| Remembered answers with a limit and a lifetime | `ExpiringMap` |
 | Hashes and sizes | `HashUtilities`, `ByteSize` |
 | The clock | `TimeProvider`, and `UtcTime` for stored times |
 | Formatting and names | `FormatUtilities`, `ItemTitles`, `FileNameSanitizer` |
@@ -210,8 +211,15 @@ Outside the plugin project, `Jellyfin.Plugin.Bract.Tests/` holds the xUnit tests
 * Check the token again right after a `SemaphoreSlim.WaitAsync(token)` returns. A wait cancelled just as a place frees can still take that place.
 * Read the clock once in a method and reuse the value. Two reads can straddle a second and disagree.
 * Take a `TimeProvider` wherever time decides an outcome, so a test can move it.
-* Build the plugin's services in the `Plugin` constructor, and reach them through `Plugin.Instance`.
-* A whole library is never a target. `ArtworkSources.KindOf` maps a `CollectionFolder` to no kind, `PreviewKind` leaves it out, and no profile offers library cells. `ArtworkItemKind.Library` stays only so a stored configuration with library cells still loads, and those cells are dropped on load. Name only series, seasons, episodes, films, videos, collections, and folders in any label, message, or comment.
+* Register the plugin's services in `PluginServiceRegistrator`, and take each through a constructor. Only `PluginConfigurationAccess` reads `Plugin.Instance`, so everything else reads and saves the configuration through it.
+* A whole library is never a target. `ArtworkSources.KindOf` maps a `CollectionFolder` to no kind, `PreviewKind` leaves it out, and no profile offers library cells. `ArtworkItemKind.Library` stays only so a stored configuration with library cells still loads, and those cells are dropped on load. Name only series, seasons, episodes, films, videos, collections, folders, and playlists in any label, message, or comment.
+
+### Groups
+
+* A collection, folder, or playlist is a group, from `ArtworkItemKind.IsGroup`. Find what it holds with `ArtworkSources.MembersOf`, and read it only when a design asks, through the lazy `ArtworkSubject.Summary` and `GetMemberPosters`.
+* A playlist keeps the order someone gave it, and every video in it, so it is never sorted and never cleared of specials.
+* Lay posters out in `PosterComposer.Place`, which gives each its box, and decode each no larger than that box. The first poster is always the most prominent.
+* Word a new subtitle fact in `SubtitleText`, from Jellyfin's own strings where it has them, in the language of the item's metadata. Keep the default of a new subtitle setting at what the design drew before it.
 
 ### Poster Layout
 
@@ -227,7 +235,7 @@ Outside the plugin project, `Jellyfin.Plugin.Bract.Tests/` holds the xUnit tests
 * A font family name resolves through `FontCatalog`, uploaded first, then bundled, then the server's, with the nearest style when one is missing. Never call `SKFontManager` for a family directly.
 * Bundled fonts sit in `Assets/Fonts/<Family>/` as embedded resources, each family with its `OFL.txt`. Add only fonts under the SIL Open Font License, and only static instances, since SkiaSharp 3.119 cannot vary a variable font.
 * A new bundled family goes in `BundledFontsTests`, the README credit line, and the bundled fonts table in `docs/SETTINGS.md`, in the same commit.
-* Uploaded fonts live in `fonts` in the `bract` data folder, through `UploadedFontStore`. An upload is a .ttf or .otf of at most 20 MB with a font header that Skia can load. It is named with `FileNameSanitizer`, kept in the folder with `PathContainment`, and written with `AtomicFile`. A refused upload returns one sentence that says why.
+* Uploaded fonts live in `fonts` in the `bract` data folder, through `UploadedFontStore`. An upload is a .ttf or .otf of at most 20 MB with a font header that Skia can load. It arrives as a multipart form, is named with `FileNameSanitizer`, kept in the folder with `PathContainment`, and written with `AtomicFile`. A refused upload returns one sentence that says why.
 
 ## JavaScript Conventions
 
@@ -321,7 +329,7 @@ The plugin runs in Jellyfin's process. Its threads, memory, disk, and database a
 * Load preview images through `shared.fetchObjectUrl` or `ApiClient`, so the admin's credentials go with them. A bare `img.src` to a plugin route sends none.
 * Treat **Font path** and **Graphic file path** as paths an admin typed. Read them only to draw, and never return their contents or list their folder.
 * Keep files the plugin writes inside its data folder, `bract` under Jellyfin's data path, with `PathContainment` and `FileNameSanitizer`.
-* Write `logos.json` through `JsonFileStore`, and copy a file that cannot be read to a `.bak` before anything replaces it.
+* Read `logos.json` with `JsonFileStore.TryLoad`, which moves a file that cannot be read aside before the next save, and never save over one another way.
 * Pass every value from a request or an item through `FormatUtilities.SanitizeForLog` before logging it.
 * Escape every value placed in HTML with `escapeHtml`.
 * Never put a user's data in a URL, except an item id.

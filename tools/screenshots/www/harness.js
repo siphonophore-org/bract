@@ -8,7 +8,8 @@ var ITEMS = {
     Movie: [['5e000000-0000-0000-0000-000000000011', 'The Long Road', 2014], ['5e000000-0000-0000-0000-000000000012', 'Quiet Harbor', 2022]],
     'MusicVideo,Video': [['5e000000-0000-0000-0000-000000000021', 'Summer Trip', 2024]],
     BoxSet: [['5e000000-0000-0000-0000-000000000031', 'Northern Lights Collection', null]],
-    Folder: [['5e000000-0000-0000-0000-000000000041', 'Family Videos', null]]
+    Folder: [['5e000000-0000-0000-0000-000000000041', 'Family Videos', null]],
+    Playlist: [['5e000000-0000-0000-0000-000000000051', 'Movie Night', null]]
 };
 // The server's libraries the Dashboard counts. Shows, Anime, and Films draw with Bract.
 var LIBRARIES = [['Shows', true], ['Anime', true], ['Films', true], ['Family Videos', false], ['Music', false]].map(function (r) {

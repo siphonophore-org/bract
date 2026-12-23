@@ -147,9 +147,9 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         }
 
         /// <summary>
-        /// Tells the subject whether the design draws a primary line, which decides whether an item
-        /// with no name of its own can promote its subtitle into it. That is a question about the
-        /// design, not the item.
+        /// Tells the subject what the design decides about its text: what each kind of item shows as
+        /// its subtitle, and whether a primary line is drawn, which decides whether an item with no
+        /// name of its own can promote its subtitle into it.
         /// </summary>
         /// <param name="subject">The item being drawn.</param>
         /// <param name="settings">The design drawing it.</param>
@@ -159,6 +159,9 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             ArgumentNullException.ThrowIfNull(settings);
 
             subject.PrimaryShown = settings.ShowPrimary;
+            subject.MovieSubtitle = settings.MovieSubtitle;
+            subject.SeriesSubtitle = settings.SeriesSubtitle;
+            subject.GroupSubtitle = settings.GroupSubtitle;
         }
 
         /// <summary>
@@ -506,7 +509,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
 
         // ProfileKey
         // What a profile assignment is keyed on: a film, a video, a collection, a folder, or a
-        // library is assigned by its own id, everything else by the series it belongs to.
+        // playlist is assigned by its own id, everything else by the series it belongs to.
         private static Guid ProfileKey(BaseItem item, ArtworkItemKind kind)
         {
             return kind.IsAssignedByOwnId() ? item.Id : GetSeriesId(item);

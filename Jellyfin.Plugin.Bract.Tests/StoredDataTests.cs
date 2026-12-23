@@ -19,6 +19,55 @@ namespace Jellyfin.Plugin.Bract.Tests;
 /// </summary>
 public class StoredDataTests
 {
+    // The settings 12.4.1.3 never wrote.
+    private static readonly string[] SettingsSince1241 =
+    {
+        "PosterArrangement", "PosterCount", "PosterGap", "MovieSubtitle", "SeriesSubtitle", "GroupSubtitle", "PlaylistPrimaryShape"
+    };
+
+    /// <summary>
+    /// A configuration saved by 12.4.1.3 loads, draws the same subtitles it did, and gains playlist
+    /// images switched off.
+    /// </summary>
+    [Fact]
+    public void AConfigurationFrom12413DrawsAsItDid()
+    {
+        var saved = new PluginConfiguration();
+        saved.PosterConfigurations.Add(new PosterConfiguration { Name = "Default", IsDefault = true });
+        var before = new ArtworkProfile { Name = "Films" };
+        before.CollectionIds.Add(Guid.NewGuid());
+        before.Slots.Add(new SlotAssignment { Kind = ArtworkItemKind.Collection, Slot = ArtworkSlot.Primary, Enabled = true });
+        saved.Profiles.Add(before);
+
+        var serializer = new XmlSerializer(typeof(PluginConfiguration));
+        using var writer = new StringWriter();
+        serializer.Serialize(writer, saved);
+        var xml = writer.ToString();
+        foreach (var name in SettingsSince1241)
+        {
+            xml = Regex.Replace(xml, $"\\s*<{name}>[^<]*</{name}>", string.Empty);
+        }
+
+        xml = Regex.Replace(xml, "\\s*<PlaylistIds ?/>", string.Empty);
+        Assert.DoesNotContain("Playlist", xml, StringComparison.Ordinal);
+        Assert.DoesNotContain("MovieSubtitle", xml, StringComparison.Ordinal);
+
+        using var reader = new StringReader(xml);
+        var loaded = (PluginConfiguration)serializer.Deserialize(reader)!;
+        new PosterConfigurationService(NullLogger<PosterConfigurationService>.Instance).Initialize(loaded);
+
+        var design = loaded.PosterConfigurations.Single().Settings;
+        Assert.Equal(MovieSubtitle.Year, design.MovieSubtitle);
+        Assert.Equal(SeriesSubtitle.None, design.SeriesSubtitle);
+        Assert.Equal(GroupSubtitle.None, design.GroupSubtitle);
+
+        var profile = loaded.Profiles.Single(p => p.Name == "Films");
+        Assert.True(profile.GetSlot(ArtworkItemKind.Collection, ArtworkSlot.Primary)!.Enabled);
+        Assert.Empty(profile.PlaylistIds);
+        Assert.Equal(ArtworkShape.Square, profile.GetShape(ArtworkItemKind.Playlist, ArtworkSlot.Primary));
+        Assert.All(profile.Slots.Where(s => s.Kind == ArtworkItemKind.Playlist), s => Assert.False(s.Enabled));
+    }
+
     // The settings 12.4.0.0 never wrote.
     private static readonly string[] NewSettings =
     {

@@ -7,6 +7,8 @@ using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Controller.Playlists;
+using MediaBrowser.Model.Entities;
 using Siphonophore.Stolon;
 
 namespace Jellyfin.Plugin.Bract.Models
@@ -26,6 +28,10 @@ namespace Jellyfin.Plugin.Bract.Models
         internal const int ChecksPerVideo = 10;
         private const int MaxCachedContentTypes = 5000;
 
+        // The most posters read from one group, far above what a canvas holds, so a very long
+        // playlist does not check thousands of files on disk.
+        internal const int MaxMemberPosters = 200;
+
         private static readonly ConcurrentDictionary<Guid, CollectionType?> ContentTypes = new();
 
         // The videos last found for each parent. The lifetime is short, so a file that arrives or goes is only missed
@@ -34,7 +40,7 @@ namespace Jellyfin.Plugin.Bract.Models
 
         // GetPlayableSources
         // The videos with a readable media file that belong to an item: the video itself, a
-        // season's episodes, a series' episodes, or the videos a collection, folder, or library
+        // season's episodes, a series' episodes, or the videos a collection, folder, or playlist
         // holds. Specials are left out of a series' or group's pool whenever regular episodes exist,
         // since they are often recaps or extras. With Videos per parent above 0, a parent keeps at most
         // that many, spread across all of it, and checks at most ChecksPerVideo files on disk for
@@ -78,7 +84,8 @@ namespace Jellyfin.Plugin.Bract.Models
             {
                 ArtworkItemKind.Season => SeasonEpisodes((Season)item),
                 ArtworkItemKind.Series => SafeRecursiveChildren((Series)item),
-                ArtworkItemKind.Collection => CollectionVideos((BoxSet)item),
+                ArtworkItemKind.Collection => LinkedVideos((BoxSet)item),
+                ArtworkItemKind.Playlist => LinkedVideos((Playlist)item).DistinctBy(video => video.Id == Guid.Empty ? (object)video : video.Id),
                 ArtworkItemKind.Folder => GroupVideos((Folder)item),
                 null => Array.Empty<Video>(),
                 _ => new[] { (Video)item }
@@ -91,11 +98,14 @@ namespace Jellyfin.Plugin.Bract.Models
         // Picks the readable videos an item of this kind keeps from its candidates.
         internal static IReadOnlyList<Video> Choose(ArtworkItemKind? kind, IEnumerable<Video> videos, int videosPerParent)
         {
-            var candidates = videos
-                .Where(v => !v.IsVirtualItem && !string.IsNullOrEmpty(v.Path))
-                .OrderBy(v => v.ParentIndexNumber ?? 0)
-                .ThenBy(v => v.IndexNumber ?? 0)
-                .ToList();
+            var present = videos.Where(v => !v.IsVirtualItem && !string.IsNullOrEmpty(v.Path));
+
+            // A playlist is in the order someone put it in, and every video in it was chosen, so it
+            // is neither sorted nor cleared of specials.
+            var ordered = kind is ArtworkItemKind.Playlist;
+            var candidates = ordered
+                ? present.ToList()
+                : present.OrderBy(v => v.ParentIndexNumber ?? 0).ThenBy(v => v.IndexNumber ?? 0).ToList();
 
             var limit = Math.Min(videosPerParent, MaxVideosPerParent);
             List<Video> playable;
@@ -113,7 +123,8 @@ namespace Jellyfin.Plugin.Bract.Models
                 playable = candidates.Where(kept.Contains).ToList();
             }
 
-            if ((kind is ArtworkItemKind.Series || kind?.IsGroup() == true)
+            if (!ordered
+                && (kind is ArtworkItemKind.Series || kind?.IsGroup() == true)
                 && playable.Any(v => (v.ParentIndexNumber ?? 1) > 0))
             {
                 playable = playable.Where(v => (v.ParentIndexNumber ?? 1) > 0).ToList();
@@ -136,6 +147,7 @@ namespace Jellyfin.Plugin.Bract.Models
             Movie => ArtworkItemKind.Movie,
             Video => ArtworkItemKind.Video,
             BoxSet => ArtworkItemKind.Collection,
+            Playlist playlist => playlist.MediaType == MediaType.Audio ? null : ArtworkItemKind.Playlist,
             Folder folder when IsPlainFolder(folder) && CanHoldVideo(ContentTypeOf(folder)) => ArtworkItemKind.Folder,
             _ => null
         };
@@ -201,7 +213,7 @@ namespace Jellyfin.Plugin.Bract.Models
                     .SelectMany(child => child switch
                     {
                         Video video => new[] { video },
-                        BoxSet boxSet => CollectionVideos(boxSet),
+                        BoxSet boxSet => LinkedVideos(boxSet),
                         _ => Array.Empty<Video>()
                     })
                     .ToList();
@@ -215,12 +227,13 @@ namespace Jellyfin.Plugin.Bract.Models
         // MARK: IsPlainFolder
         public static bool IsPlainFolder(Folder folder) => folder?.GetType() == typeof(Folder);
 
-        // MARK: CollectionVideos
-        private static IEnumerable<Video> CollectionVideos(BoxSet boxSet)
+        // LinkedVideos
+        // The videos a collection or a playlist links to, in its own order.
+        private static IEnumerable<Video> LinkedVideos(Folder group)
         {
             try
             {
-                return boxSet.GetLinkedChildren()
+                return group.GetLinkedChildren()
                     .SelectMany(child => child switch
                     {
                         Video video => new[] { video },
@@ -233,6 +246,76 @@ namespace Jellyfin.Plugin.Bract.Models
             {
                 return Array.Empty<Video>();
             }
+        }
+
+        /// <summary>
+        /// Finds the items a group holds that can carry artwork of their own: what a collection or a
+        /// playlist links to, or the films, series, and videos beneath a folder.
+        /// </summary>
+        /// <param name="group">The collection, folder, or playlist.</param>
+        /// <returns>The items, in the group's own order, each once.</returns>
+        public static IReadOnlyList<BaseItem> MembersOf(Folder group)
+        {
+            ArgumentNullException.ThrowIfNull(group);
+
+            try
+            {
+                var members = group is BoxSet or Playlist ? group.GetLinkedChildren() : FolderMembers(group);
+                return members
+                    .Where(member => !member.IsVirtualItem && member is Video or Series or Season or BoxSet)
+                    .DistinctBy(member => member.Id == Guid.Empty ? (object)member : member.Id)
+                    .ToList();
+            }
+            catch (InvalidOperationException)
+            {
+                return [];
+            }
+        }
+
+        // FolderMembers
+        // The items beneath a plain folder, looking through the plain folders inside it but not
+        // into a series or a collection, which count as one item each.
+        private static IEnumerable<BaseItem> FolderMembers(Folder folder)
+            => (folder.Children ?? []).SelectMany(child => child is Folder inner && IsPlainFolder(inner) ? FolderMembers(inner) : [child]);
+
+        /// <summary>
+        /// Finds the posters of the items a group holds. An episode gives its series' poster, since
+        /// its own primary image is a landscape still, so a playlist of one show has one poster.
+        /// </summary>
+        /// <param name="item">The collection, folder, or playlist.</param>
+        /// <returns>The posters on disk, in the group's own order, each once. Empty for any other kind.</returns>
+        public static IReadOnlyList<ItemImageInfo> GetMemberPosters(BaseItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            if (item is not Folder group || KindOf(item)?.IsGroup() != true)
+            {
+                return [];
+            }
+
+            return MembersOf(group)
+                .Select(PosterOf)
+                .OfType<ItemImageInfo>()
+                .DistinctBy(image => image.Path, StringComparer.Ordinal)
+                .Take(MaxMemberPosters)
+                .ToList();
+        }
+
+        // PosterOf
+        // The poster standing for one item, or null when none is on disk.
+        private static ItemImageInfo? PosterOf(BaseItem member)
+        {
+            var owners = member switch
+            {
+                Episode episode => new BaseItem?[] { episode.Series, episode.Season },
+                Season season => new BaseItem?[] { season, season.Series },
+                _ => new BaseItem?[] { member }
+            };
+
+            return owners
+                .OfType<BaseItem>()
+                .SelectMany(owner => owner.GetImages(ImageType.Primary))
+                .FirstOrDefault(image => image.IsLocalFile && File.Exists(image.Path));
         }
 
         // SeasonEpisodes

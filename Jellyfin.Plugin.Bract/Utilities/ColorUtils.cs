@@ -170,4 +170,29 @@ public static class ColorUtils
             (byte)(totalG / opaqueCount),
             (byte)(totalB / opaqueCount));
     }
+
+    // CreateHueFilter
+    // A filter that turns every color around the color wheel by some degrees, keeping how bright
+    // it looks. Null at zero, where there is nothing to change. The caller disposes it.
+    public static SKColorFilter? CreateHueFilter(float degrees)
+    {
+        if (degrees % 360f == 0f)
+        {
+            return null;
+        }
+
+        // The weight each channel carries in how bright a color looks.
+        const float Red = 0.213f;
+        const float Green = 0.715f;
+        const float Blue = 0.072f;
+        var (sin, cos) = MathF.SinCos(degrees * MathF.PI / 180f);
+
+        return SKColorFilter.CreateColorMatrix(
+        [
+            Red + (cos * (1 - Red)) - (sin * Red), Green - (cos * Green) - (sin * Green), Blue - (cos * Blue) + (sin * (1 - Blue)), 0, 0,
+            Red - (cos * Red) + (sin * 0.143f), Green + (cos * (1 - Green)) + (sin * 0.140f), Blue - (cos * Blue) - (sin * 0.283f), 0, 0,
+            Red - (cos * Red) - (sin * (1 - Red)), Green - (cos * Green) + (sin * Green), Blue + (cos * (1 - Blue)) + (sin * Blue), 0, 0,
+            0, 0, 0, 1, 0
+        ]);
+    }
 }

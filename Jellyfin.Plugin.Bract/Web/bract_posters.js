@@ -61,6 +61,9 @@ function build(view) {
 
     var logoDesigns = [];
 
+    // The kinds of item that hold others, which are the ones a canvas of posters draws.
+    var GROUP_KINDS = ['Collection', 'Folder', 'Playlist'];
+
     // loadLogoDesigns
     // Reads the logo designs a text logo can be drawn with. They are read on every load, so a logo design added in Logos is offered here.
     //
@@ -790,6 +793,10 @@ function build(view) {
         view.querySelector('#ratioNote').textContent = landscapeRatioApplies ? t.tr('HelpAspectRatios') : t.tr('HelpPortraitRatioOnly');
 
         shared.setVisible('gridOptions', canvasSource === 'Grid');
+        shared.setVisible('posterCanvasOptions', canvasSource === 'Posters');
+
+        // The cards of a fan overlap, so there is no gap to set.
+        shared.setVisible('posterGapField', view.querySelector('#selectPosterArrangement').value !== 'Fan');
 
         // The second overlay color is the gradient's far end on most designs, so it only appears
         // once a gradient is chosen. A design that shapes its own overlay hides the gradient
@@ -896,13 +903,21 @@ function build(view) {
         view.querySelector('#btnExportConfig').addEventListener('click', exportCurrentConfig);
         view.querySelector('#btnImportConfig').addEventListener('click', importCurrentConfig);
 
+        // Only a group has posters to show, so picking them previews one.
+        view.querySelector('#selectCanvasSource').addEventListener('change', function (event) {
+            var kind = view.querySelector('#selectPreviewKind');
+            if (event.target.value === 'Posters' && GROUP_KINDS.indexOf(kind.value) === -1) {
+                kind.value = 'Collection';
+            }
+        });
+
         // Preview subject
         view.querySelector('#selectPreviewKind').addEventListener('change', schedulePreview);
 
         // Controls that affect visibility
         var visibilityControls = [
             '#selectPosterStyle', '#chkShowPrimary', '#chkShowSecondary', '#selectCanvasSource',
-            '#selectPosterFill', '#selectOverlayGradient', '#chkShowLogo', '#selectLogoFallback',
+            '#selectPosterArrangement', '#selectPosterFill', '#selectOverlayGradient', '#chkShowLogo', '#selectLogoFallback',
             '#selectLogoBacking', '#selectGraphicBacking',
             '#selectPrimaryFill', '#selectSecondaryFill', '#chkPrimaryOutline', '#chkSecondaryOutline',
             '#selectPrimaryEffect', '#selectSecondaryEffect',

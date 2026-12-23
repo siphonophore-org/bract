@@ -9,6 +9,7 @@ using Jellyfin.Plugin.Bract.Utilities;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.Bract.Models
 {
@@ -34,6 +35,11 @@ namespace Jellyfin.Plugin.Bract.Models
         // first has to extract. A parent's are shared between subjects built moments apart.
         private IReadOnlyList<Video>? _playableSources;
         private int _videosPerParent = ArtworkSources.DefaultVideosPerParent;
+
+        // The posters of the items a group holds, and what it holds in all, each found only when a
+        // design first asks for it.
+        private IReadOnlyList<ItemImageInfo>? _memberPosters;
+        private Lazy<GroupSummary>? _summary;
 
         public ArtworkSubject()
         {
@@ -77,6 +83,41 @@ namespace Jellyfin.Plugin.Bract.Models
         /// <summary>Gets or sets the number of episodes in the season, when known.</summary>
         public int? SeasonEpisodeCount { get; set; }
 
+        /// <summary>Gets or sets how long a film or a standalone video runs, when known.</summary>
+        public long? RuntimeTicks { get; set; }
+
+        /// <summary>Gets or sets the item's first genre, when it has one.</summary>
+        public string? Genre { get; set; }
+
+        /// <summary>Gets or sets the year a series ended, when known.</summary>
+        public int? EndYear { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether a series is still running.</summary>
+        public bool IsContinuing { get; set; }
+
+        /// <summary>Gets or sets the language subtitles are worded in, or <c>null</c> for US English.</summary>
+        public string? Language { get; set; }
+
+        /// <summary>Gets or sets what a collection, a folder, or a playlist holds, or <c>null</c> for any other kind.</summary>
+        [JsonIgnore]
+        public GroupSummary? Summary
+        {
+            get => _summary?.Value;
+            set => _summary = value == null ? null : new Lazy<GroupSummary>(value);
+        }
+
+        /// <summary>Gets or sets what a film shows as its subtitle, set from the design at render time.</summary>
+        [JsonIgnore]
+        public MovieSubtitle MovieSubtitle { get; set; } = MovieSubtitle.Year;
+
+        /// <summary>Gets or sets what a series shows as its subtitle, set from the design at render time.</summary>
+        [JsonIgnore]
+        public SeriesSubtitle SeriesSubtitle { get; set; } = SeriesSubtitle.None;
+
+        /// <summary>Gets or sets what a group shows as its subtitle, set from the design at render time.</summary>
+        [JsonIgnore]
+        public GroupSubtitle GroupSubtitle { get; set; } = GroupSubtitle.None;
+
         public VideoMetadata VideoMetadata { get; set; }
 
         /// <summary>
@@ -95,6 +136,22 @@ namespace Jellyfin.Plugin.Bract.Models
         }
 
         /// <summary>
+        /// Returns the posters of the items a collection, a folder, or a playlist holds, finding them
+        /// the first time they are asked for. Any other kind has none.
+        /// </summary>
+        /// <param name="item">The item this subject was built from.</param>
+        /// <returns>The posters, in the group's own order.</returns>
+        public IReadOnlyList<ItemImageInfo> GetMemberPosters(BaseItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            lock (_sourcesLock)
+            {
+                return _memberPosters ??= ArtworkSources.GetMemberPosters(item);
+            }
+        }
+
+        /// <summary>
         /// Gets the primary line: an episode's name, a series' name, and a season's own name when
         /// it has one. An item with no name of its own is headlined by its subtitle instead, so the
         /// one thing it has to say is said once, in the larger type.
@@ -102,7 +159,8 @@ namespace Jellyfin.Plugin.Bract.Models
         public string? Primary => OwnName ?? (Promoted ? SecondaryText : null);
 
         /// <summary>
-        /// Gets the secondary line: an episode's season and episode, or a season's number. Empty
+        /// Gets the secondary line: an episode's season and episode, a season's number, or what the
+        /// design shows for a film, a series, or a group. Empty
         /// once it has been promoted to the primary line, so it is never drawn twice.
         /// </summary>
         public string Secondary => Promoted ? string.Empty : SecondaryText;
@@ -128,8 +186,35 @@ namespace Jellyfin.Plugin.Bract.Models
         {
             ArtworkItemKind.Episode => EpisodeCodeUtils.FormatFullText(SeasonNumber ?? 0, EpisodeNumberStart ?? 0, true, true),
             ArtworkItemKind.Season => SeasonLabel,
-            ArtworkItemKind.Movie or ArtworkItemKind.Video => ProductionYear?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            _ => string.Empty
+            _ => ChosenText
+        };
+
+        // What the design picked for a film, a series, or a group. The text is short already, so it
+        // has no shorter form.
+        private string ChosenText => Kind switch
+        {
+            ArtworkItemKind.Movie or ArtworkItemKind.Video => MovieSubtitle switch
+            {
+                MovieSubtitle.Year => SubtitleText.Year(ProductionYear),
+                MovieSubtitle.Runtime => SubtitleText.Runtime(RuntimeTicks, Language),
+                MovieSubtitle.Genre => SubtitleText.Genre(Genre, Language),
+                _ => string.Empty
+            },
+            ArtworkItemKind.Series => SeriesSubtitle switch
+            {
+                SeriesSubtitle.Year => SubtitleText.Year(ProductionYear),
+                SeriesSubtitle.Years => SubtitleText.Years(ProductionYear, EndYear, IsContinuing),
+                SeriesSubtitle.SeasonCount => SubtitleText.Seasons(SeasonCount, Language),
+                SeriesSubtitle.Genre => SubtitleText.Genre(Genre, Language),
+                _ => string.Empty
+            },
+            _ => GroupSubtitle switch
+            {
+                GroupSubtitle.ItemCount when Summary is { } summary => SubtitleText.Items(summary, Language),
+                GroupSubtitle.Years => SubtitleText.Years(Summary?.FirstYear, Summary?.LastYear),
+                GroupSubtitle.Genre => SubtitleText.Genre(Summary?.Genre, Language),
+                _ => string.Empty
+            }
         };
 
         // An item with nothing of its own promotes its subtitle, provided the design has a primary
@@ -166,15 +251,14 @@ namespace Jellyfin.Plugin.Bract.Models
         };
 
         /// <summary>
-        /// Gets the compact code: S01E05 for an episode, S01 for a season. A series has none: its
-        /// name is its whole identity, so a series poster carries no season count or year.
+        /// Gets the compact code: S01E05 for an episode, S01 for a season. Any other kind gives the
+        /// same text as <see cref="Secondary"/>.
         /// </summary>
         public string SecondaryShort => Promoted ? string.Empty : Kind switch
         {
             ArtworkItemKind.Episode => EpisodeCodeUtils.FormatEpisodeCode(SeasonNumber ?? 0, EpisodeNumberStart ?? 0),
             ArtworkItemKind.Season => SeasonNumber.HasValue ? EpisodeCodeUtils.FormatSeasonCode(SeasonNumber.Value) : string.Empty,
-            ArtworkItemKind.Movie or ArtworkItemKind.Video => ProductionYear?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            _ => string.Empty
+            _ => ChosenText
         };
 
         /// <summary>
@@ -276,12 +360,18 @@ namespace Jellyfin.Plugin.Bract.Models
                 ArtworkItemKind.Movie => FromMovie((Movie)item),
                 ArtworkItemKind.Video => FromStandalone((Video)item, ArtworkItemKind.Video),
                 { } group when group.IsGroup() => FromGroup((Folder)item, group),
-                _ => throw new ArgumentException("Artwork can only be generated for series, seasons, episodes, videos, collections, and folders that can hold video.", nameof(item))
+                _ => throw new ArgumentException("Artwork can only be generated for series, seasons, episodes, videos, and the collections, folders, and playlists that can hold video.", nameof(item))
             };
 
             subject._videosPerParent = videosPerParent;
+            subject.Language = LanguageOf(item);
             return subject;
         }
+
+        // LanguageOf
+        // The language the item's metadata is in: its own, its library's, or the server's.
+        private static string? LanguageOf(BaseItem item)
+            => BaseItem.LibraryManager == null ? item.PreferredMetadataLanguage : item.GetPreferredMetadataLanguage();
 
         // FolderNameOf
         // The name of the folder a file sits in, which a logo can use as its text source.
@@ -320,7 +410,9 @@ namespace Jellyfin.Plugin.Bract.Models
                 OriginalTitle = video.OriginalTitle,
                 SortTitle = video.SortName,
                 FolderName = FolderNameOf(video.Path),
-                ProductionYear = video.ProductionYear
+                ProductionYear = video.ProductionYear,
+                RuntimeTicks = video.RunTimeTicks,
+                Genre = GroupSummary.FirstGenre(video)
             };
         }
 
@@ -339,7 +431,8 @@ namespace Jellyfin.Plugin.Bract.Models
                 OriginalTitle = folder.OriginalTitle,
                 SortTitle = folder.SortName,
                 FolderName = string.IsNullOrEmpty(path) ? null : Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)),
-                ProductionYear = folder.ProductionYear
+                ProductionYear = folder.ProductionYear,
+                _summary = new Lazy<GroupSummary>(() => GroupSummary.From(folder, ArtworkSources.MembersOf(folder)))
             };
         }
 
@@ -422,6 +515,9 @@ namespace Jellyfin.Plugin.Bract.Models
             subject.SortTitle = series?.SortName;
             subject.ProductionYear = series?.ProductionYear;
             subject.SeasonCount = CountSeasons(series);
+            subject.Genre = series == null ? null : GroupSummary.FirstGenre(series);
+            subject.EndYear = series?.EndDate?.Year;
+            subject.IsContinuing = series?.Status == SeriesStatus.Continuing;
 
             var path = series?.Path;
             if (!string.IsNullOrEmpty(path))

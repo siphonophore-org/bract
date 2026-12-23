@@ -21,6 +21,10 @@ namespace Jellyfin.Plugin.Bract.Models
 
         // Several frames tiled into one canvas, like a wall of photographs.
         [Description(TranslationKeys.OptionGridOfExtractedFrames)]
-        Grid
+        Grid,
+
+        // The posters of the items a collection, folder, or playlist holds.
+        [Description(TranslationKeys.OptionPostersOfItems)]
+        Posters
     }
 }

@@ -1,6 +1,6 @@
 # Design Examples
 
-Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit. The [word art](#word-art) examples at the end dress the title with effects, gradients, and metallic fills across several designs. The [logo](#logo) examples show the logo on several designs. Logo designs have examples of their own in [Logo Examples](LogoExamples.md).
+Every design ships with two worked examples. One shows it as it comes, and one pushes it somewhere else with color, a gradient, the frame's own palette, a grid of frames, or the text moved to another edge. Each is a real configuration you can import and edit. The [word art](#word-art) examples at the end dress the title with effects, gradients, and metallic fills across several designs. The [logo](#logo) examples show the logo on several designs. The [posters](#posters) examples draw a collection, a playlist, and a folder from the posters of their items. Logo designs have examples of their own in [Logo Examples](LogoExamples.md).
 
 Download a template, then import it with **Import** in the **Designs** tool. Every image below was rendered by the plugin from the same public domain frames, so what differs between them is the design and nothing else. Every template uses the bundled fonts, so an imported template draws the same on any server.
 
@@ -10,7 +10,7 @@ Download a template, then import it with **Import** in the **Designs** tool. Eve
 | [Frosted Glass](#frosted-glass) | [Bloom](#bloom) | [Brush](#brush) |
 | [Cutout](#cutout) | [Numeral](#numeral) | [Striped](#striped) |
 | [Timeline](#timeline) | [Fade](#fade) | [Logo](#logo) |
-| [Word Art](#word-art) | | |
+| [Word Art](#word-art) | [Posters](#posters) | |
 
 ## Standard
 
@@ -1176,4 +1176,71 @@ Framed poster with a comic book title: a sunset gradient, a heavy outline, and a
 ![Episode 8](examples/WordArt/HardShadow/Example8.png)
 ![Episode 9](examples/WordArt/HardShadow/Example9.png)
 ![Episode 10](examples/WordArt/HardShadow/Example10.png)
+</div>
+
+## Posters
+
+The canvas made of the posters of the items a collection, folder, or playlist holds, in each arrangement.
+
+### Poster Wall
+
+A wall of posters behind a dark overlay, with the number of films with the name.
+
+[Download this template](examples/Posters/Wall/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Collection](examples/Posters/Wall/Collection.png)
+<figcaption>Collection</figcaption>
+</figure>
+<figure markdown="span">
+![Playlist](examples/Posters/Wall/Playlist.png)
+<figcaption>Playlist</figcaption>
+</figure>
+<figure markdown="span">
+![Folder](examples/Posters/Wall/Folder.png)
+<figcaption>Folder</figcaption>
+</figure>
+</div>
+
+### Poster Fan
+
+Posters fanned out like a hand of cards, with the years they span.
+
+[Download this template](examples/Posters/Fan/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Collection](examples/Posters/Fan/Collection.png)
+<figcaption>Collection</figcaption>
+</figure>
+<figure markdown="span">
+![Playlist](examples/Posters/Fan/Playlist.png)
+<figcaption>Playlist</figcaption>
+</figure>
+<figure markdown="span">
+![Folder](examples/Posters/Fan/Folder.png)
+<figcaption>Folder</figcaption>
+</figure>
+</div>
+
+### Poster Row
+
+One row of posters over a blurred backdrop, with the name on a frosted panel.
+
+[Download this template](examples/Posters/Row/Template.json)
+
+<div class="bract-posters" markdown>
+<figure markdown="span">
+![Collection](examples/Posters/Row/Collection.png)
+<figcaption>Collection</figcaption>
+</figure>
+<figure markdown="span">
+![Playlist](examples/Posters/Row/Playlist.png)
+<figcaption>Playlist</figcaption>
+</figure>
+<figure markdown="span">
+![Folder](examples/Posters/Row/Folder.png)
+<figcaption>Folder</figcaption>
+</figure>
 </div>

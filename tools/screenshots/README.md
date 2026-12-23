@@ -7,7 +7,7 @@ Takes every screenshot in `docs/screenshots/` from a harness that runs the plugi
 | `server/Server.csproj`, `server/Program.cs` | The screenshot server on `127.0.0.1:8849`. It serves the plugin pages, Stolon from the NuGet cache, and jellyfin-web's stylesheets, and answers the plugin's read-only routes with the plugin's own `SettingOptions`, `PreviewService`, and `FontCatalog` |
 | `www/index.html` | The page shell. The server fills in jellyfin-web's stylesheets in load order |
 | `www/upgrade.js` | Adds the classes and markup Jellyfin's `emby-*` elements add on upgrade, so the real CSS applies |
-| `www/harness.js` | A stand-in `ApiClient` with the generic series, movies, and collections, and loads one tool's page |
+| `www/harness.js` | A stand-in `ApiClient` with the generic series, movies, collections, folders, and playlists, and loads one tool's page |
 | `shoot.mjs` | Opens each tool's page, sets it up, and writes every PNG to `docs/screenshots/` |
 
 The sample designs, logo designs, and profiles are in `BuildConfig` and `BuildLogos` in `server/Program.cs`. The design previews draw on the plugin's demo images in `Jellyfin.Plugin.Bract/Assets/Demo/`.

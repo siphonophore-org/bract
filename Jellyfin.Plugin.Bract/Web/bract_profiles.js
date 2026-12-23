@@ -135,7 +135,8 @@ function build(view) {
         { kind: 'Movie', label: t.tr('Movies'), shapeKey: 'MoviePrimaryShape', defaultShape: 'Portrait' },
         { kind: 'Video', label: t.tr('HeaderVideos'), shapeKey: 'VideoPrimaryShape', defaultShape: 'Portrait' },
         { kind: 'Collection', label: t.tr('Collections'), shapeKey: 'CollectionPrimaryShape', defaultShape: 'Portrait' },
-        { kind: 'Folder', label: t.tr('Folders'), shapeKey: 'FolderPrimaryShape', defaultShape: 'Landscape' }
+        { kind: 'Folder', label: t.tr('Folders'), shapeKey: 'FolderPrimaryShape', defaultShape: 'Landscape' },
+        { kind: 'Playlist', label: t.tr('Playlists'), shapeKey: 'PlaylistPrimaryShape', defaultShape: 'Square' }
     ];
 
     // The image slots, in the order their tabs show.
@@ -153,7 +154,8 @@ function build(view) {
         Movie: ['Primary', 'Thumb', 'Logo', 'Backdrop'],
         Video: ['Primary', 'Thumb', 'Logo', 'Backdrop'],
         Collection: ['Primary', 'Thumb', 'Logo', 'Backdrop'],
-        Folder: ['Primary', 'Thumb', 'Logo', 'Backdrop']
+        Folder: ['Primary', 'Thumb', 'Logo', 'Backdrop'],
+        Playlist: ['Primary', 'Thumb', 'Logo', 'Backdrop']
     };
 
     var page = createBractPage(view, {
@@ -669,6 +671,18 @@ function build(view) {
             missing: t.tr('EmptyFoundFolders'),
             noMatch: t.tr('EmptyMatchFolders'),
             items: []
+        },
+        {
+            key: 'PlaylistIds',
+            itemType: 'Playlist',
+            noun: 'playlists',
+            tab: t.tr('Playlists'),
+            label: t.tr('LabelAssignedPlaylists'),
+            search: t.tr('PlaceholderSearchPlaylists'),
+            empty: t.tr('EmptyAssignedPlaylists'),
+            missing: t.tr('EmptyFoundPlaylists'),
+            noMatch: t.tr('EmptyMatchPlaylists'),
+            items: []
         }
     ];
 
@@ -714,7 +728,7 @@ function build(view) {
     }
 
     // Item types named on the second line of a picked item.
-    var TYPE_LABELS = { BoxSet: t.tr('LabelCollection'), MusicVideo: t.tr('MusicVideo') };
+    var TYPE_LABELS = { BoxSet: t.tr('LabelCollection'), Playlist: t.tr('LabelPlaylist'), MusicVideo: t.tr('MusicVideo') };
 
     // destroyAssignments
     // Removes the assignment tabs and their pickers.
@@ -785,7 +799,8 @@ function build(view) {
                 var elsewhere = getAssignedElsewhere(target);
                 return ApiClient.getItems(ApiClient.getCurrentUserId(), searchQuery(target.itemType, query, elsewhere.length)).then(function (result) {
                     return ((result && result.Items) || []).filter(function (item) {
-                        return !elsewhere.some(function (other) { return sameId(other, item.Id); });
+                        // A music playlist has no video to draw from.
+                        return item.MediaType !== 'Audio' && !elsewhere.some(function (other) { return sameId(other, item.Id); });
                     });
                 });
             },

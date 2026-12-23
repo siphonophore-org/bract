@@ -97,6 +97,7 @@ namespace Jellyfin.Plugin.Bract.Services
                 profile.VideoIds ??= new List<Guid>();
                 profile.CollectionIds ??= new List<Guid>();
                 profile.FolderIds ??= new List<Guid>();
+                profile.PlaylistIds ??= new List<Guid>();
                 profile.Slots ??= new List<SlotAssignment>();
 
                 // A library gets no artwork, so a stored library cell is dropped.
@@ -148,12 +149,13 @@ namespace Jellyfin.Plugin.Bract.Services
                     }
                 }
 
-                // Films, standalone videos, collections, and folders are all assigned by
+                // Films, standalone videos, collections, folders, and playlists are all assigned by
                 // their own id, so they share one index rather than each having a near-identical copy.
                 var ownIds = profile.MovieIds
                     .Concat(profile.VideoIds)
                     .Concat(profile.CollectionIds)
-                    .Concat(profile.FolderIds);
+                    .Concat(profile.FolderIds)
+                    .Concat(profile.PlaylistIds);
                 foreach (var ownId in ownIds)
                 {
                     if (!byOwnId.TryAdd(ownId, profile))

@@ -30,6 +30,18 @@ namespace Jellyfin.Plugin.Bract.Models
         [Display(Name = TranslationKeys.LabelGridGapPercent, Description = TranslationKeys.GridGapHelp)]
         public float GridGap { get; set; } = 2.0f;
 
+        /// <summary>Gets or sets how a canvas made of posters lays them out.</summary>
+        [Display(Name = TranslationKeys.LabelPosterArrangement, Description = TranslationKeys.PosterArrangementHelp)]
+        public PosterArrangement PosterArrangement { get; set; } = PosterArrangement.Wall;
+
+        /// <summary>Gets or sets the most posters a canvas made of them holds.</summary>
+        [Display(Name = TranslationKeys.LabelPosterCount, Description = TranslationKeys.PosterCountHelp)]
+        public int PosterCount { get; set; } = 6;
+
+        /// <summary>Gets or sets the gap between posters, as a percent of the short side.</summary>
+        [Display(Name = TranslationKeys.LabelPosterGapPercent, Description = TranslationKeys.PosterGapHelp)]
+        public float PosterGap { get; set; } = 1.0f;
+
         /// <summary>
         /// When the canvas is an extracted frame, also upload the cropped canvas
         /// as the episode's backdrop image (the rendered poster remains the primary image).
@@ -143,6 +155,18 @@ namespace Jellyfin.Plugin.Bract.Models
 
         [Display(Name = TranslationKeys.LabelShowSubtitle, Description = TranslationKeys.ShowSecondaryHelp)]
         public bool ShowSecondary { get; set; } = true;
+
+        /// <summary>Gets or sets what a film or a standalone video shows as its subtitle.</summary>
+        [Display(Name = TranslationKeys.LabelMovieSubtitle, Description = TranslationKeys.MovieSubtitleHelp)]
+        public MovieSubtitle MovieSubtitle { get; set; } = MovieSubtitle.Year;
+
+        /// <summary>Gets or sets what a series shows as its subtitle.</summary>
+        [Display(Name = TranslationKeys.LabelSeriesSubtitle, Description = TranslationKeys.SeriesSubtitleHelp)]
+        public SeriesSubtitle SeriesSubtitle { get; set; } = SeriesSubtitle.None;
+
+        /// <summary>Gets or sets what a collection, a folder, or a playlist shows as its subtitle.</summary>
+        [Display(Name = TranslationKeys.LabelGroupSubtitle, Description = TranslationKeys.GroupSubtitleHelp)]
+        public GroupSubtitle GroupSubtitle { get; set; } = GroupSubtitle.None;
 
         [Display(Name = TranslationKeys.LabelFont, Description = TranslationKeys.SecondaryFontFamilyHelp)]
         public string SecondaryFontFamily { get; set; } = "Montserrat";

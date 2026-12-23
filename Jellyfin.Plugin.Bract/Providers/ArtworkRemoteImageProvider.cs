@@ -88,7 +88,7 @@ namespace Jellyfin.Plugin.Bract.Providers
         public int Order => 100;
 
         // Supports
-        // Series, seasons, episodes, films, any other standalone video, collections, plain folders, and libraries.
+        // Series, seasons, episodes, films, any other standalone video, collections, plain folders, and playlists.
         public bool Supports(BaseItem item) => item != null && ArtworkService.GetKind(item) != null;
 
         // GetSupportedImages

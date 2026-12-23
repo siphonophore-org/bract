@@ -107,7 +107,7 @@ namespace Jellyfin.Plugin.Bract.Models
         [JsonIgnore]
         public SamplingRate? SamplingRate { get; set; }
 
-        /// <summary>Gets or sets the most videos a series, season, collection, folder, or library takes frames from, or 0 for all.</summary>
+        /// <summary>Gets or sets the most videos a series, season, collection, folder, or playlist takes frames from, or 0 for all.</summary>
         [Display(Name = TranslationKeys.LabelVideosPerParent, Description = TranslationKeys.VideosPerParentHelp)]
         public int VideosPerParent { get; set; } = ArtworkSources.DefaultVideosPerParent;
 

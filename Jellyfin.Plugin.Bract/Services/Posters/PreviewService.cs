@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Artwork;
@@ -31,6 +32,13 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         private const int SeasonEpisodeCount = 10;
         private const int SeasonCount = 12;
         private const int ProductionYear = 2024;
+        private const int SeriesFirstYear = 2008;
+        private const string GenreName = "Drama";
+        private const int MemberCount = 12;
+        private static readonly long RuntimeTicks = new TimeSpan(2, 5, 0).Ticks;
+
+        // How many colors the one demo poster is shown in, so a canvas of them reads as several films.
+        private const int DemoPosterColors = 8;
 
         private readonly PosterGeneratorFactory _generators;
         private readonly PluginConfigurationAccess? _configuration;
@@ -212,6 +220,28 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             return GridComposer.Compose(frames, baseImage.Width, baseImage.Height, gap);
         }
 
+        // ComposeDemoPosters
+        // The preview's stand-in for the posters of a group's items: the demo poster in several
+        // colors, laid out as the design asks.
+        private SKBitmap? ComposeDemoPosters(PosterSettings settings)
+        {
+            var poster = DemoImage("demo-poster.jpg");
+            if (poster == null)
+            {
+                return null;
+            }
+
+            var size = CanvasService.PosterCanvasSize(settings, settings.Shape);
+            var posters = Enumerable.Repeat(poster, Math.Min(MemberCount, PosterComposer.Clamp(settings.PosterCount))).ToList();
+            return PosterComposer.Compose(
+                posters,
+                settings.PosterArrangement,
+                size.Width,
+                size.Height,
+                CanvasService.PosterGap(settings, size),
+                index => ColorUtils.CreateHueFilter(index % DemoPosterColors * (360f / DemoPosterColors)));
+        }
+
         // RenderPoster
         // Shared render path: adjusts the design for its shape, crops the base image, selects the
         // style's generator, and returns the encoded poster. Both the live preview and the offline
@@ -231,7 +261,11 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 ? ComposeDemoGrid(baseImage, adjusted)
                 : null;
 
-            var canvas = _croppingService.CropPoster(grid ?? baseImage, adjusted);
+            var posters = adjusted.CanvasSource == CanvasSource.Posters && subject.Kind.IsGroup()
+                ? ComposeDemoPosters(adjusted)
+                : null;
+
+            var canvas = posters ?? _croppingService.CropPoster(grid ?? baseImage, adjusted);
             try
             {
                 subject.VideoMetadata.VideoWidth = canvas.Width;
@@ -334,10 +368,14 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             {
                 Kind = kind,
                 SeriesName = ShowName,
+                RuntimeTicks = RuntimeTicks,
+                Genre = GenreName,
+                EndYear = ProductionYear,
+                Summary = new GroupSummary(BaseItemKind.Movie, MemberCount, SeriesFirstYear, ProductionYear, GenreName),
                 OriginalTitle = "Série Télé",
                 SortTitle = ShowName,
                 FolderName = "TV Show (2024) [tvdbid-000000]",
-                ProductionYear = ProductionYear,
+                ProductionYear = kind == ArtworkItemKind.Series ? SeriesFirstYear : ProductionYear,
                 SeasonNumber = SeasonNumber,
                 SeasonName = "Season 12",
                 SeasonCount = SeasonCount,

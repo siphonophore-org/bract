@@ -281,6 +281,18 @@ public class TemplateCoverageTests
         Assert.True(withoutLogo > 0, "No logo example draws a text logo.");
     }
 
+    /// <summary>The poster canvas has one example of each arrangement, each saying something about the group.</summary>
+    [Fact]
+    public void PosterExamplesShowEveryArrangement()
+    {
+        var examples = Read("Template.json", group => group == "Posters").ToList();
+        var arrangements = Values(examples, "PosterArrangement");
+
+        Assert.All(Enum.GetNames<PosterArrangement>(), name => Assert.Contains(name, arrangements));
+        Assert.All(examples, e => Assert.Equal(nameof(CanvasSource.Posters), e.Settings.GetProperty("CanvasSource").GetString()));
+        Assert.All(examples, e => Assert.NotEqual(nameof(GroupSubtitle.None), e.Settings.GetProperty("GroupSubtitle").GetString()));
+    }
+
     /// <summary>No template uses the Logo style, which is kept only so older designs read.</summary>
     [Fact]
     public void NoTemplateUsesTheOldLogoStyle()

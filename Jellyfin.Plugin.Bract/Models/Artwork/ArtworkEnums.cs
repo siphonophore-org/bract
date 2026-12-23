@@ -59,7 +59,11 @@ namespace Jellyfin.Plugin.Bract.Models
         /// A whole library. Kept only so a configuration saved with library cells still loads. A
         /// library gets no generated artwork, and its stored cells are dropped on load.
         /// </summary>
-        Library
+        Library,
+
+        /// <summary>A playlist, drawn from the videos it lists.</summary>
+        [Description(TranslationKeys.LabelPlaylist)]
+        Playlist
     }
 
     /// <summary>
@@ -261,7 +265,7 @@ namespace Jellyfin.Plugin.Bract.Models
         /// videos it holds.
         /// </summary>
         public static bool IsGroup(this ArtworkItemKind kind)
-            => kind is ArtworkItemKind.Collection or ArtworkItemKind.Folder;
+            => kind is ArtworkItemKind.Collection or ArtworkItemKind.Folder or ArtworkItemKind.Playlist;
 
         /// <summary>
         /// Whether the kind is assigned to a profile by its own id rather than by its series.

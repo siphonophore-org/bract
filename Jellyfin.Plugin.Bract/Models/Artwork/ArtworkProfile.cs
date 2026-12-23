@@ -42,7 +42,11 @@ namespace Jellyfin.Plugin.Bract.Models
             (ArtworkItemKind.Folder, ArtworkSlot.Primary),
             (ArtworkItemKind.Folder, ArtworkSlot.Thumb),
             (ArtworkItemKind.Folder, ArtworkSlot.Logo),
-            (ArtworkItemKind.Folder, ArtworkSlot.Backdrop)
+            (ArtworkItemKind.Folder, ArtworkSlot.Backdrop),
+            (ArtworkItemKind.Playlist, ArtworkSlot.Primary),
+            (ArtworkItemKind.Playlist, ArtworkSlot.Thumb),
+            (ArtworkItemKind.Playlist, ArtworkSlot.Logo),
+            (ArtworkItemKind.Playlist, ArtworkSlot.Backdrop)
         };
 
         public ArtworkProfile()
@@ -54,6 +58,7 @@ namespace Jellyfin.Plugin.Bract.Models
             VideoIds = new List<Guid>();
             CollectionIds = new List<Guid>();
             FolderIds = new List<Guid>();
+            PlaylistIds = new List<Guid>();
             Slots = new List<SlotAssignment>();
             Backdrop = new BackdropSettings();
         }
@@ -100,6 +105,11 @@ namespace Jellyfin.Plugin.Bract.Models
         [SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "Setter required for XML serialization")]
         public List<Guid> FolderIds { get; set; }
 
+        /// <summary>Gets or sets the playlists assigned to this profile.</summary>
+        [SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "List<T> required for XML serialization")]
+        [SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "Setter required for XML serialization")]
+        public List<Guid> PlaylistIds { get; set; }
+
         /// <summary>Gets or sets the shape of series primary images.</summary>
         public ArtworkShape SeriesPrimaryShape { get; set; } = ArtworkShape.Portrait;
 
@@ -120,6 +130,9 @@ namespace Jellyfin.Plugin.Bract.Models
 
         /// <summary>Gets or sets the shape a library folder's primary image is drawn in.</summary>
         public ArtworkShape FolderPrimaryShape { get; set; } = ArtworkShape.Landscape;
+
+        /// <summary>Gets or sets the shape a playlist's primary image is drawn in.</summary>
+        public ArtworkShape PlaylistPrimaryShape { get; set; } = ArtworkShape.Square;
 
         [SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "List<T> required for XML serialization")]
         [SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "Setter required for XML serialization")]
@@ -154,6 +167,7 @@ namespace Jellyfin.Plugin.Bract.Models
             ArtworkItemKind.Video => VideoPrimaryShape,
             ArtworkItemKind.Collection => CollectionPrimaryShape,
             ArtworkItemKind.Folder => FolderPrimaryShape,
+            ArtworkItemKind.Playlist => PlaylistPrimaryShape,
             _ => EpisodePrimaryShape
         };
 

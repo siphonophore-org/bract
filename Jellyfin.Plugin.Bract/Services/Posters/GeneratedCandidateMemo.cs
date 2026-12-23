@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Jellyfin.Plugin.Bract.Models;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Providers;
@@ -37,7 +38,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         /// Builds the value a remembered set must match to be reused: the configuration version, the
         /// language the choices are tagged with, and every image of the item, its season, and its
         /// series, since the logo, the series poster, and the series backdrop can all appear in a
-        /// render.
+        /// render. A collection, folder, or playlist adds the posters of the items it holds.
         /// </summary>
         public static string StampFor(BaseItem item, int configurationVersion)
         {
@@ -55,22 +56,18 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 _ => new BaseItem?[] { item }
             };
 
-            foreach (var owner in owners)
+            // A group can also be drawn from the posters of the items it holds.
+            var images = owners
+                .SelectMany(owner => owner?.ImageInfos ?? [])
+                .Concat(ArtworkSources.GetMemberPosters(item));
+            foreach (var image in images)
             {
-                if (owner?.ImageInfos == null)
-                {
-                    continue;
-                }
-
-                foreach (var image in owner.ImageInfos)
-                {
-                    stamp.Append('|')
-                        .Append(image.Type.ToString())
-                        .Append(':')
-                        .Append(image.Path)
-                        .Append(':')
-                        .Append(image.DateModified.Ticks.ToString(CultureInfo.InvariantCulture));
-                }
+                stamp.Append('|')
+                    .Append(image.Type.ToString())
+                    .Append(':')
+                    .Append(image.Path)
+                    .Append(':')
+                    .Append(image.DateModified.Ticks.ToString(CultureInfo.InvariantCulture));
             }
 
             return stamp.ToString();
