@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Services.Posters;
@@ -28,6 +29,7 @@ namespace Jellyfin.Plugin.Bract.Services
         private readonly FramePoolService _framePool;
         private readonly CroppingService _croppingService;
         private readonly BrightnessService _brightnessService;
+        private readonly PluginConfigurationAccess _configuration;
         private readonly SemaphoreSlim _renderGate;
 
         /// <summary>
@@ -37,18 +39,21 @@ namespace Jellyfin.Plugin.Bract.Services
         /// <param name="framePool">Holds the extracted frames canvases are cut from.</param>
         /// <param name="croppingService">Crops each canvas to the render's shape.</param>
         /// <param name="brightnessService">Brightens HDR frames.</param>
+        /// <param name="configuration">Gives the server's frame extraction settings.</param>
         /// <param name="maxConcurrentRenders">How many canvases may be held and drawn at once, or 0 for <see cref="DefaultConcurrentRenders"/>.</param>
         public CanvasService(
             ILogger<CanvasService> logger,
             FramePoolService framePool,
             CroppingService croppingService,
             BrightnessService brightnessService,
+            PluginConfigurationAccess configuration,
             int maxConcurrentRenders = 0)
         {
             _logger = logger;
             _framePool = framePool;
             _croppingService = croppingService;
             _brightnessService = brightnessService;
+            _configuration = configuration;
 
             var limit = maxConcurrentRenders > 0 ? maxConcurrentRenders : DefaultConcurrentRenders;
             _renderGate = new SemaphoreSlim(limit, limit);
@@ -178,7 +183,7 @@ namespace Jellyfin.Plugin.Bract.Services
                     PosterFill = PosterFill.Fit,
                     PosterDimensionRatio = string.IsNullOrWhiteSpace(backdrop.AspectRatio) ? "16:9" : backdrop.AspectRatio
                 },
-                Plugin.Instance?.Configuration?.FrameExtraction);
+                _configuration.FrameExtraction);
 
             try
             {

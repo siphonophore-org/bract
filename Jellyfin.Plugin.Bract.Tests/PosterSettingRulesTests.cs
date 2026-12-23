@@ -12,7 +12,7 @@ namespace Jellyfin.Plugin.Bract.Tests;
 public class PosterSettingRulesTests
 {
     private static IPosterGenerator Generator(PosterStyle style) =>
-        PreviewService.GetStyleCatalog().Single(g => g.Style == style);
+        PosterGeneratorFactory.Catalog.Single(g => g.Style == style);
 
     /// <summary>
     /// The page matches these names against the controls' setting names, so a typo would silently
@@ -23,7 +23,7 @@ public class PosterSettingRulesTests
     {
         var settings = typeof(PosterSettings).GetProperties().Select(p => p.Name).ToHashSet();
 
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             Assert.All(generator.SettingRules.Keys, key => Assert.Contains(key, settings));
         }
@@ -96,7 +96,7 @@ public class PosterSettingRulesTests
     [Fact]
     public void ADesignOnlyWordsSettingsItOffers()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             foreach (var (setting, text) in generator.SettingText)
             {

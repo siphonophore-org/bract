@@ -318,8 +318,8 @@ namespace Jellyfin.Plugin.Bract.Services
         // Logo designs live in their own file beside the configuration, so a logo edit never
         // rewrites the whole configuration. A first run has no file and gets one design, saved so
         // it keeps its id. A file that exists but cannot be read is never overwritten here: the
-        // default stands in, in memory only, and the file is copied aside, so the user's designs
-        // can still be recovered by hand.
+        // default stands in, in memory only, and the store moves the file aside before the next save,
+        // so the user's designs can still be recovered by hand.
         private List<LogoConfiguration> LoadLogoDesigns()
         {
             var readable = _logoStore.TryLoad(out var stored);
@@ -327,15 +327,7 @@ namespace Jellyfin.Plugin.Bract.Services
 
             if (!readable)
             {
-                var backup = _logoStore.PreserveUnreadable();
-                if (backup != null)
-                {
-                    _logger.LogError("The logo design file could not be read, so the default logo design is used and a copy was kept at {Backup}", backup);
-                }
-                else
-                {
-                    _logger.LogError("The logo design file could not be read, so the default logo design is used");
-                }
+                _logger.LogError("The logo design file could not be read, so the default logo design is used. The next save of the logo designs moves the file aside");
             }
 
             var seeded = false;

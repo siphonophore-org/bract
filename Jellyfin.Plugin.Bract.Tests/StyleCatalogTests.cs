@@ -19,7 +19,7 @@ public class StyleCatalogTests
     {
         foreach (var style in PosterStyles.Offered)
         {
-            var generator = PreviewService.CreateGenerator(style, NullLoggerFactory.Instance);
+            var generator = new PosterGeneratorFactory(NullLoggerFactory.Instance).Create(style, ArtworkShape.Landscape);
 
             Assert.Equal(style, generator.Style);
         }
@@ -28,7 +28,7 @@ public class StyleCatalogTests
     [Fact]
     public void TheCatalogCoversEveryStyleExactlyOnce()
     {
-        var catalog = PreviewService.GetStyleCatalog();
+        var catalog = PosterGeneratorFactory.Catalog;
 
         Assert.Equal(PosterStyles.Offered.Count, catalog.Count);
         Assert.Equal(catalog.Count, catalog.Select(g => g.Style).Distinct().Count());
@@ -56,7 +56,7 @@ public class StyleCatalogTests
     [Fact]
     public void EveryDesignDescribesItself()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             Assert.False(string.IsNullOrWhiteSpace(generator.Description));
             Assert.False(string.IsNullOrWhiteSpace(generator.PrimaryDescription));

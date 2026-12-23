@@ -1,27 +1,20 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Linq;
 using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Services.Fonts;
-using Jellyfin.Plugin.Bract.Services.Posters;
 using Jellyfin.Plugin.Bract.Utilities;
 using Siphonophore.Stolon;
 using MediaBrowser.Common.Configuration;
-using MediaBrowser.Controller.Library;
-using MediaBrowser.Controller.MediaEncoding;
-using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Bract
 {
-    [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The plugin lives for the whole server process; the frame pool clears its own directory on the next start, and the image cache sweep timer ends with the process.")]
     public class Plugin : PluginBase<Plugin, PluginConfiguration>
     {
         public override string Name => "Bract";
@@ -29,105 +22,37 @@ namespace Jellyfin.Plugin.Bract
 
         public override string Description => "Generates posters, thumbs, logos, and backdrops for series, seasons, episodes, films, and other videos from their video.";
 
-        private readonly ILogger<Plugin> _logger;
         private readonly PosterConfigurationService _posterConfigService;
         private readonly FramePoolService _framePool;
-        private readonly ArtworkService _artworkService;
-        private readonly PreviewService _previewService;
-        private readonly GeneratedImageCache _generatedImageCache;
-        private readonly GeneratedCandidateMemo _candidateMemo = new();
-        private readonly UploadedFontStore _fontStore;
 
         // Plugin
-        // Initializes the plugin with all required services and dependencies.
+        // Loads the designs and profiles, and hands the fonts to the text helpers. The services come from
+        // PluginServiceRegistrator, which the server runs before it builds the plugin.
         public Plugin(
             IApplicationPaths applicationPaths,
             IXmlSerializer xmlSerializer,
             ILogger<Plugin> logger,
-            ILoggerFactory loggerFactory,
-            IMediaEncoder mediaEncoder,
-            IMediaSegmentManager mediaSegmentManager,
-            ILibraryManager libraryManager)
+            PosterConfigurationService posterConfigService,
+            FramePoolService framePool,
+            UploadedFontStore fontStore)
             : base(applicationPaths, xmlSerializer)
         {
-            _logger = logger;
+            _posterConfigService = posterConfigService;
+            _framePool = framePool;
 
-            var dataRoot = Path.Combine(applicationPaths.DataPath, "bract");
-            _fontStore = new UploadedFontStore(Path.Combine(dataRoot, "fonts"));
-            FontUtils.SetCatalog(new FontCatalog(_fontStore));
-            _posterConfigService = new PosterConfigurationService(
-                loggerFactory.CreateLogger<PosterConfigurationService>(),
-                new LogoDesignStore(Path.Combine(dataRoot, "logos.json")));
-            _posterConfigService.Initialize(Configuration);
-
-            var brightnessService = new BrightnessService(
-                loggerFactory.CreateLogger<BrightnessService>());
-            var frameExtractionService = new FrameExtractionService(
-                loggerFactory.CreateLogger<FrameExtractionService>(),
-                mediaEncoder,
-                mediaSegmentManager,
-                libraryManager,
-                () => Configuration?.FrameExtraction);
-            var croppingService = new CroppingService(
-                loggerFactory.CreateLogger<CroppingService>());
-
-            _framePool = new FramePoolService(
-                loggerFactory.CreateLogger<FramePoolService>(),
-                frameExtractionService,
-                Path.Combine(dataRoot, "frame-pool"),
-                () => Configuration?.FixedExtractionSeed,
-                () => Configuration?.FrameExtraction?.ParallelExtractions ?? FrameExtractionSettings.DefaultParallelExtractions);
-
-            var canvasService = new CanvasService(
-                loggerFactory.CreateLogger<CanvasService>(),
-                _framePool,
-                croppingService,
-                brightnessService);
-
-            _artworkService = new ArtworkService(
-                loggerFactory.CreateLogger<ArtworkService>(),
-                loggerFactory,
-                canvasService,
-                new LogoRenderer(loggerFactory.CreateLogger<LogoRenderer>()),
-                _posterConfigService);
-
-            _previewService = new PreviewService(loggerFactory, Path.Combine(dataRoot, "preview-assets"));
-            _generatedImageCache = new GeneratedImageCache(
-                loggerFactory.CreateLogger<GeneratedImageCache>(),
-                () => Configuration?.ImageCacheMinutes ?? GeneratedImageCache.DefaultLifetimeMinutes);
+            FontUtils.SetCatalog(new FontCatalog(fontStore));
 
             // Container images ship almost none of the common desktop fonts, so a configured
             // family often silently falls back to Skia's default. Surface it once per family.
             FontUtils.SetMissingFamilyReporter(family =>
-                _logger.LogWarning(
+                logger.LogWarning(
                     "Font family {Family} is not uploaded, bundled, or installed on this server, so the default font is used",
                     family));
 
-            _logger.LogInformation("Bract plugin initialized");
+            _posterConfigService.Initialize(Configuration);
+
+            logger.LogInformation("Bract plugin initialized");
         }
-
-        public ArtworkService ArtworkService => _artworkService;
-
-        public PosterConfigurationService PosterConfigService => _posterConfigService;
-
-        public PreviewService PreviewService => _previewService;
-
-        /// <summary>
-        /// Gets the fonts folder in the plugin's data folder, which the Settings tool uploads to.
-        /// </summary>
-        public UploadedFontStore FontStore => _fontStore;
-
-        /// <summary>
-        /// Gets the short-lived store backing the generated image URLs handed to Jellyfin's remote
-        /// image picker.
-        /// </summary>
-        public GeneratedImageCache GeneratedImageCache => _generatedImageCache;
-
-        /// <summary>
-        /// Gets the choices last offered for each item in Edit Images, reused while they are still
-        /// current so switching image type or page does not render everything again.
-        /// </summary>
-        public GeneratedCandidateMemo CandidateMemo => _candidateMemo;
 
         // GetPages
         // Returns the plugin's pages. The menu opens bract, which holds every tool below in a sidebar and swaps them in place.

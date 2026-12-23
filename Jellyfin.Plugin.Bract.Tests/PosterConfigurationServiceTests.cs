@@ -185,12 +185,10 @@ public class PosterConfigurationServiceTests
             var logo = Assert.Single(service.GetLogoDesigns());
             Assert.Equal(PosterConfigurationService.DefaultLogoDesignId, logo.Id);
             Assert.Equal(Damaged, File.ReadAllText(path));
-            Assert.Equal(Damaged, File.ReadAllText(path + ".bak"));
         }
         finally
         {
             File.Delete(path);
-            File.Delete(path + ".bak");
         }
     }
 
@@ -208,7 +206,6 @@ public class PosterConfigurationServiceTests
             Assert.True(File.Exists(path));
             var stored = Assert.Single(new LogoDesignStore(path).Load());
             Assert.Equal(PosterConfigurationService.DefaultLogoDesignId, stored.Id);
-            Assert.False(File.Exists(path + ".bak"));
         }
         finally
         {

@@ -136,7 +136,6 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // The logo design this design draws its text logo with.
         private LogoSettings TextLogoDesign(PosterSettings settings) =>
             LogoDesigns?.Invoke(settings.LogoTextDesign)
-            ?? Plugin.Instance?.PosterConfigService?.GetLogoDesign(settings.LogoTextDesign)
             ?? new LogoSettings();
 
         // DrawTextLogo

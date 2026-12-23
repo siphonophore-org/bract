@@ -7,6 +7,7 @@ using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
+using Siphonophore.Stolon;
 
 namespace Jellyfin.Plugin.Bract.Models
 {
@@ -27,7 +28,9 @@ namespace Jellyfin.Plugin.Bract.Models
 
         private static readonly ConcurrentDictionary<Guid, CollectionType?> ContentTypes = new();
 
-        private static readonly RecentSources Recent = new();
+        // The videos last found for each parent. The lifetime is short, so a file that arrives or goes is only missed
+        // until the answer lapses, and a video that has gone simply yields no frames.
+        private static readonly ExpiringMap<(Guid Id, int VideosPerParent), IReadOnlyList<Video>> Recent = new(64, TimeSpan.FromSeconds(60));
 
         // GetPlayableSources
         // The videos with a readable media file that belong to an item: the video itself, a
@@ -40,29 +43,33 @@ namespace Jellyfin.Plugin.Bract.Models
         // A parent's answer is remembered for a short while. Jellyfin asks for each image type on
         // its own, and each of those builds the item afresh, so a series filling four types would
         // otherwise walk its episodes and check their files on disk four times over.
-        public static IReadOnlyList<Video> GetPlayableSources(BaseItem item)
+        public static IReadOnlyList<Video> GetPlayableSources(BaseItem item, int videosPerParent = DefaultVideosPerParent)
         {
             ArgumentNullException.ThrowIfNull(item);
 
-            var videosPerParent = Plugin.Instance?.Configuration?.FrameExtraction?.VideosPerParent ?? DefaultVideosPerParent;
             if (item is not Folder || item.Id == Guid.Empty)
             {
-                return GetPlayableSources(item, videosPerParent);
+                return FindPlayableSources(item, videosPerParent);
             }
 
-            if (Recent.TryGet(item.Id, videosPerParent, out var remembered))
+            if (Recent.TryGet((item.Id, videosPerParent), out var remembered))
             {
                 return remembered;
             }
 
-            var sources = GetPlayableSources(item, videosPerParent);
-            Recent.Set(item.Id, videosPerParent, sources);
+            // A parent with none is not remembered, so one whose files have only just appeared is looked at again.
+            var sources = FindPlayableSources(item, videosPerParent);
+            if (sources.Count > 0)
+            {
+                Recent.Set((item.Id, videosPerParent), sources);
+            }
+
             return sources;
         }
 
-        // GetPlayableSources
-        // The same, keeping at most videosPerParent videos for a parent, or all of them at 0.
-        public static IReadOnlyList<Video> GetPlayableSources(BaseItem item, int videosPerParent)
+        // FindPlayableSources
+        // The same, found afresh.
+        internal static IReadOnlyList<Video> FindPlayableSources(BaseItem item, int videosPerParent)
         {
             ArgumentNullException.ThrowIfNull(item);
 

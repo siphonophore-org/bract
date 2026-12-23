@@ -1,8 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
+using Jellyfin.Plugin.Bract.Services;
 using Jellyfin.Plugin.Bract.Services.Fonts;
 using Jellyfin.Plugin.Bract.Services.Posters;
 using Jellyfin.Plugin.Bract.Utilities;
@@ -19,32 +22,41 @@ namespace Jellyfin.Plugin.Bract.Api
     [Route("Bract")]
     public class ConfigurationController : ControllerBase
     {
-        // A 20 MB font as base64, with room for the JSON around it.
-        private const int MaxFontRequestBytes = 28 * 1024 * 1024;
+        // The largest font, with room for the form around it.
+        private const int MaxFontRequestBytes = UploadedFontStore.MaxFontBytes + (1024 * 1024);
 
         // A generated image never changes under its token, so a browser may keep it for a day,
         // the longest the server itself keeps one.
         internal const string GeneratedImageCacheControl = "private, max-age=86400, immutable";
 
         private readonly ILogger<ConfigurationController> _logger;
+        private readonly PluginConfigurationAccess _configuration;
+        private readonly PosterConfigurationService _designs;
+        private readonly UploadedFontStore _fonts;
+        private readonly PreviewService _previews;
+        private readonly GeneratedImageCache _images;
 
-        public ConfigurationController(ILogger<ConfigurationController> logger)
+        public ConfigurationController(
+            ILogger<ConfigurationController> logger,
+            PluginConfigurationAccess configuration,
+            PosterConfigurationService designs,
+            UploadedFontStore fonts,
+            PreviewService previews,
+            GeneratedImageCache images)
         {
             _logger = logger;
+            _configuration = configuration;
+            _designs = designs;
+            _fonts = fonts;
+            _previews = previews;
+            _images = images;
         }
 
         // MARK: GET
         [HttpGet("Configuration")]
         public IActionResult GetConfiguration()
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in GET");
-                return NotInitialized();
-            }
-
-            return Ok(plugin.Configuration);
+            return Ok(_configuration.Current);
         }
 
         // MARK: Logos
@@ -53,14 +65,7 @@ namespace Jellyfin.Plugin.Bract.Api
         [HttpGet("Logos")]
         public IActionResult GetLogos()
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in GET Logos");
-                return NotInitialized();
-            }
-
-            return Ok(plugin.PosterConfigService.GetLogoDesigns());
+            return Ok(_designs.GetLogoDesigns());
         }
 
         // MARK: POST
@@ -70,30 +75,23 @@ namespace Jellyfin.Plugin.Bract.Api
         {
             if (logos == null || logos.Length == 0)
             {
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorLogoDesignRequired, Language) });
+                return Refused(TranslationKeys.ErrorLogoDesignRequired);
             }
 
             try
             {
-                var plugin = Plugin.Instance;
-                if (plugin == null)
-                {
-                    _logger.LogError("Plugin instance was null in POST Logos");
-                    return NotInitialized();
-                }
-
-                plugin.SaveLogoDesigns(logos);
+                _configuration.SaveLogoDesigns(logos);
                 return Ok(new { success = true });
             }
             catch (ArgumentException ex)
             {
-                _logger.LogError(ex, "Failed to save logo designs");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorLogoDesignRequired, Language) });
+                _logger.LogWarning(ex, "Refused logo designs that cannot be stored");
+                return Refused(TranslationKeys.ErrorLogoDesignRequired);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save logo designs");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorSaveLogoDesigns, Language) });
+                return Failed(TranslationKeys.ErrorSaveLogoDesigns);
             }
         }
 
@@ -156,46 +154,31 @@ namespace Jellyfin.Plugin.Bract.Api
         [HttpGet("Fonts/Uploaded")]
         public IActionResult GetUploadedFonts()
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in GET Fonts/Uploaded");
-                return NotInitialized();
-            }
-
-            return Ok(plugin.FontStore.List().Select(DescribeUploadedFont));
+            return Ok(_fonts.List().Select(DescribeUploadedFont));
         }
 
         // MARK: Fonts/Uploaded POST
-        // Stores one .ttf or .otf font, sent as base64 so its name stays out of the URL. A refused
+        // Stores one .ttf or .otf font, sent as a form file so its name stays out of the URL. A refused
         // font returns one sentence in the viewer's language saying why.
         [HttpPost("Fonts/Uploaded")]
+        [Consumes("multipart/form-data")]
         [RequestSizeLimit(MaxFontRequestBytes)]
-        public IActionResult UploadFont([FromBody] FontUploadRequest request)
+        public async Task<IActionResult> UploadFont(IFormFile? file, CancellationToken cancellationToken)
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in POST Fonts/Uploaded");
-                return NotInitialized();
-            }
-
-            byte[]? data = null;
-            if (!string.IsNullOrEmpty(request?.Data))
-            {
-                var buffer = new byte[request.Data.Length * 3 / 4];
-                if (Convert.TryFromBase64String(request.Data, buffer, out var written))
-                {
-                    data = buffer.AsSpan(0, written).ToArray();
-                }
-            }
-
             try
             {
-                var result = plugin.FontStore.Upload(request?.FileName, data);
+                var data = Array.Empty<byte>();
+                if (file is { Length: > 0 })
+                {
+                    using var copy = new MemoryStream((int)Math.Min(file.Length, MaxFontRequestBytes));
+                    await file.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+                    data = copy.ToArray();
+                }
+
+                var result = _fonts.Upload(file?.FileName, data);
                 if (result.Face == null)
                 {
-                    return BadRequest(new { success = false, error = StolonTranslations.Get(result.Error ?? TranslationKeys.ErrorFontUnreadable, Language) });
+                    return Refused(result.Error ?? TranslationKeys.ErrorFontUnreadable);
                 }
 
                 _logger.LogInformation("Font {FileName} uploaded", FormatUtilities.SanitizeForLog(result.Face.FileName));
@@ -204,12 +187,12 @@ namespace Jellyfin.Plugin.Bract.Api
             catch (IOException ex)
             {
                 _logger.LogError(ex, "Failed to store an uploaded font");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorFontNotSaved, Language) });
+                return Failed(TranslationKeys.ErrorFontNotSaved);
             }
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogError(ex, "Failed to store an uploaded font");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorFontNotSaved, Language) });
+                return Failed(TranslationKeys.ErrorFontNotSaved);
             }
         }
 
@@ -218,18 +201,11 @@ namespace Jellyfin.Plugin.Bract.Api
         [HttpDelete("Fonts/Uploaded")]
         public IActionResult DeleteFont([FromBody] FontDeleteRequest request)
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in DELETE Fonts/Uploaded");
-                return NotInitialized();
-            }
-
             try
             {
-                if (!plugin.FontStore.Delete(request?.FileName))
+                if (!_fonts.Delete(request?.FileName))
                 {
-                    return NotFound(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorFontMissing, Language) });
+                    return Refused(TranslationKeys.ErrorFontMissing, StatusCodes.Status404NotFound);
                 }
 
                 _logger.LogInformation("Font {FileName} deleted", FormatUtilities.SanitizeForLog(request?.FileName));
@@ -238,12 +214,12 @@ namespace Jellyfin.Plugin.Bract.Api
             catch (IOException ex)
             {
                 _logger.LogError(ex, "Failed to delete a font");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorFontNotDeleted, Language) });
+                return Failed(TranslationKeys.ErrorFontNotDeleted);
             }
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogError(ex, "Failed to delete a font");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorFontNotDeleted, Language) });
+                return Failed(TranslationKeys.ErrorFontNotDeleted);
             }
         }
 
@@ -251,10 +227,14 @@ namespace Jellyfin.Plugin.Bract.Api
         // The page's language, from the language query value, the header Base's apiRequest sends, or Accept-Language.
         private string Language => StolonTranslations.RequestLanguage(Request);
 
-        // NotInitialized
-        // The answer for a request that arrives before the plugin has loaded, in the page's language.
-        private ObjectResult NotInitialized()
-            => StatusCode(StatusCodes.Status500InternalServerError, StolonTranslations.Get(TranslationKeys.ErrorPluginNotInitialized, Language));
+        // Refused
+        // Answers a request that cannot be done as sent, with one sentence in the page's language.
+        private ObjectResult Refused(string key, int status = StatusCodes.Status400BadRequest)
+            => StatusCode(status, new { success = false, error = StolonTranslations.Get(key, Language) });
+
+        // Failed
+        // Answers a request the server could not finish, in the same shape.
+        private ObjectResult Failed(string key) => Refused(key, StatusCodes.Status500InternalServerError);
 
         // DescribeUploadedFont
         // Shapes one uploaded font for the Settings tab's list.
@@ -271,26 +251,19 @@ namespace Jellyfin.Plugin.Bract.Api
         {
             if (newConfig == null)
             {
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorConfigurationRequired, Language) });
+                return Refused(TranslationKeys.ErrorConfigurationRequired);
             }
 
             try
             {
-                var plugin = Plugin.Instance;
-                if (plugin == null)
-                {
-                    _logger.LogError("Plugin instance was null in POST");
-                    return NotInitialized();
-                }
-
                 // Debug rather than Information: this fires on every save and expands the whole
                 // configuration into the server log.
                 _logger.LogDebug("Received config: {@NewConfig}", newConfig);
 
-                // UpdateConfiguration rather than copying into the live configuration and saving: it
+                // A whole save rather than copying into the live configuration and saving: it
                 // swaps the whole object in one step, so a reader never sees half the new values, and
                 // it runs the plugin's override that rebuilds the design lookups and the frame pool.
-                plugin.UpdateConfiguration(newConfig);
+                _configuration.Save(newConfig);
 
                 _logger.LogInformation("Configuration saved");
                 return Ok(new { success = true });
@@ -298,7 +271,7 @@ namespace Jellyfin.Plugin.Bract.Api
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to update configuration");
-                return BadRequest(new { success = false, error = StolonTranslations.Get(TranslationKeys.ErrorSaveConfiguration, Language) });
+                return Failed(TranslationKeys.ErrorSaveConfiguration);
             }
         }
 
@@ -313,22 +286,15 @@ namespace Jellyfin.Plugin.Bract.Api
         {
             if (settings == null)
             {
-                return BadRequest(StolonTranslations.Get(TranslationKeys.ErrorPosterSettingsRequired, Language));
-            }
-
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in Preview");
-                return NotInitialized();
+                return Refused(TranslationKeys.ErrorPosterSettingsRequired);
             }
 
             try
             {
-                var imageBytes = plugin.PreviewService.GeneratePreview(settings, kind, shape);
+                var imageBytes = _previews.GeneratePreview(settings, kind, shape);
                 if (imageBytes == null)
                 {
-                    return StatusCode(StatusCodes.Status500InternalServerError, StolonTranslations.Get(TranslationKeys.ErrorPreview, Language));
+                    return Failed(TranslationKeys.ErrorPreview);
                 }
 
                 return File(imageBytes, "image/jpeg");
@@ -336,7 +302,7 @@ namespace Jellyfin.Plugin.Bract.Api
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to generate poster preview");
-                return StatusCode(StatusCodes.Status500InternalServerError, StolonTranslations.Get(TranslationKeys.ErrorPreview, Language));
+                return Failed(TranslationKeys.ErrorPreview);
             }
         }
 
@@ -347,22 +313,15 @@ namespace Jellyfin.Plugin.Bract.Api
         {
             if (settings == null)
             {
-                return BadRequest(StolonTranslations.Get(TranslationKeys.ErrorLogoSettingsRequired, Language));
-            }
-
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in logo Preview");
-                return NotInitialized();
+                return Refused(TranslationKeys.ErrorLogoSettingsRequired);
             }
 
             try
             {
-                var imageBytes = plugin.PreviewService.GenerateLogoPreview(settings, name?.Length > 200 ? name[..200] : name);
+                var imageBytes = _previews.GenerateLogoPreview(settings, name?.Length > 200 ? name[..200] : name);
                 if (imageBytes == null)
                 {
-                    return StatusCode(StatusCodes.Status500InternalServerError, StolonTranslations.Get(TranslationKeys.ErrorLogoPreview, Language));
+                    return Failed(TranslationKeys.ErrorLogoPreview);
                 }
 
                 return File(imageBytes, "image/png");
@@ -370,7 +329,7 @@ namespace Jellyfin.Plugin.Bract.Api
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to generate logo preview");
-                return StatusCode(StatusCodes.Status500InternalServerError, StolonTranslations.Get(TranslationKeys.ErrorLogoPreview, Language));
+                return Failed(TranslationKeys.ErrorLogoPreview);
             }
         }
 
@@ -378,14 +337,7 @@ namespace Jellyfin.Plugin.Bract.Api
         [HttpGet("Preview/Component/{component}")]
         public IActionResult GetPreviewComponent([FromRoute] string component)
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                _logger.LogError("Plugin instance was null in PreviewComponent");
-                return NotInitialized();
-            }
-
-            var result = plugin.PreviewService.GetComponentImage(component);
+            var result = _previews.GetComponentImage(component);
             if (result == null)
             {
                 return NotFound();
@@ -410,13 +362,7 @@ namespace Jellyfin.Plugin.Bract.Api
         [AllowAnonymous]
         public IActionResult GetGeneratedImage([FromRoute] string token)
         {
-            var plugin = Plugin.Instance;
-            if (plugin == null)
-            {
-                return NotInitialized();
-            }
-
-            if (!plugin.GeneratedImageCache.TryGet(token, out var imageBytes, out var contentType))
+            if (!_images.TryGet(token, out var imageBytes, out var contentType))
             {
                 return NotFound();
             }

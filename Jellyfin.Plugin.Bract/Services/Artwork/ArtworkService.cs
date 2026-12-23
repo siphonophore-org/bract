@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Posters;
 using Jellyfin.Plugin.Bract.Utilities;
@@ -39,23 +40,26 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         internal const string SquareRatio = "1:1";
 
         private readonly ILogger<ArtworkService> _logger;
-        private readonly ILoggerFactory _loggerFactory;
+        private readonly PosterGeneratorFactory _generators;
         private readonly CanvasService _canvasService;
         private readonly LogoRenderer _logoRenderer;
         private readonly PosterConfigurationService _configService;
+        private readonly PluginConfigurationAccess _configuration;
 
         public ArtworkService(
             ILogger<ArtworkService> logger,
-            ILoggerFactory loggerFactory,
+            PosterGeneratorFactory generators,
             CanvasService canvasService,
             LogoRenderer logoRenderer,
-            PosterConfigurationService configService)
+            PosterConfigurationService configService,
+            PluginConfigurationAccess configuration)
         {
             _logger = logger;
-            _loggerFactory = loggerFactory;
+            _generators = generators;
             _canvasService = canvasService;
             _logoRenderer = logoRenderer;
             _configService = configService;
+            _configuration = configuration;
         }
 
         /// <summary>Returns the artwork kind for a library item, or null when it is not supported.</summary>
@@ -86,7 +90,10 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         /// portrait cut from a landscape frame cannot be stretched or left wide. A square is always
         /// 1:1 and always crops too. A landscape render never takes a portrait ratio.
         /// </summary>
-        public static PosterSettings ShapeAdjust(PosterSettings design, ArtworkShape shape)
+        /// <param name="design">The stored design, which is left as it is.</param>
+        /// <param name="shape">The shape to draw it at.</param>
+        /// <param name="extraction">The server's frame extraction settings, or <c>null</c> to keep the design's own.</param>
+        public static PosterSettings ShapeAdjust(PosterSettings design, ArtworkShape shape, FrameExtractionSettings? extraction = null)
         {
             ArgumentNullException.ThrowIfNull(design);
 
@@ -95,7 +102,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
 
             // Frame extraction belongs to the server, not to the design, so whatever a saved design
             // or an imported template still carries is replaced here before anything is drawn.
-            BasePosterGenerator.WithFrameExtraction(settings, Plugin.Instance?.Configuration?.FrameExtraction);
+            BasePosterGenerator.WithFrameExtraction(settings, extraction);
 
             var ratio = CroppingService.ParseAspectRatio(settings.PosterDimensionRatio);
             if (shape == ArtworkShape.Portrait)
@@ -212,7 +219,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             }
 
             count = Math.Clamp(count, 1, MaxCandidates);
-            var subject = ArtworkSubject.FromItem(item);
+            var subject = ArtworkSubject.FromItem(item, _configuration.FrameExtraction.VideosPerParent);
 
             _logger.LogDebug(
                 "Generating {Count} {Slot} image(s) for {Kind} {Name} using profile {Profile}",
@@ -256,13 +263,13 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             // it, which would hand the later designs a new pool with different frames and extract
             // them all over again.
             using var hold = designs.Count > 1
-                ? await _canvasService.HoldFramePoolAsync(item, subject, ShapeAdjust(designs[0], shape), cancellationToken).ConfigureAwait(false)
+                ? await _canvasService.HoldFramePoolAsync(item, subject, ShapeAdjust(designs[0], shape, _configuration.FrameExtraction), cancellationToken).ConfigureAwait(false)
                 : null;
 
             var perDesign = new List<IReadOnlyList<GeneratedArtwork?>>(designs.Count);
             foreach (var design in designs)
             {
-                perDesign.Add(await RenderDesignAsync(item, subject, ShapeAdjust(design, shape), shape, slot, count, includeAlternateDesigns, cancellationToken).ConfigureAwait(false));
+                perDesign.Add(await RenderDesignAsync(item, subject, ShapeAdjust(design, shape, _configuration.FrameExtraction), shape, slot, count, includeAlternateDesigns, cancellationToken).ConfigureAwait(false));
             }
 
             return InterleaveByFrame(perDesign);
@@ -282,7 +289,7 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             bool picking,
             CancellationToken cancellationToken)
         {
-            var generator = CreateGenerator(settings.PosterStyle, shape);
+            var generator = _generators.Create(settings.PosterStyle, shape);
 
             ApplySubjectRules(subject, settings);
 
@@ -461,20 +468,6 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
             return new[] { new GeneratedArtwork(bytes, "image/png", ImageFormat.Png, settings.Width, settings.Height) };
         }
 
-        // CreateGenerator
-        // The style's generator, or Standard when the style cannot lay out this shape.
-        private IPosterGenerator CreateGenerator(PosterStyle style, ArtworkShape shape)
-        {
-            var generator = PreviewService.CreateGenerator(style, _loggerFactory);
-            if (generator.Supports(shape))
-            {
-                return generator;
-            }
-
-            _logger.LogWarning("Poster style {Style} does not support {Shape} posters; using Standard instead", style, shape);
-            return PreviewService.CreateGenerator(PosterStyle.Standard, _loggerFactory);
-        }
-
         // RankOffset
         // Each slot starts at a different rank of the shared pool, so a series' poster, backdrop,
         // thumb, and photo logo show four different frames rather than the same one four times.
@@ -483,8 +476,8 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         // choice count, which every type shares. A refresh draws one of each type except backdrops,
         // which it fills to the library's limit, so its blocks are one rank wide and the backdrops,
         // coming last, can run on without meeting another type.
-        private static int RankOffset(ArtworkSlot slot, int count, bool picking)
-            => RankOffset(slot, count, picking, Plugin.Instance?.Configuration?.FrameExtraction?.ReuseSamples ?? true);
+        private int RankOffset(ArtworkSlot slot, int count, bool picking)
+            => RankOffset(slot, count, picking, _configuration.FrameExtraction.ReuseSamples);
 
         internal static int RankOffset(ArtworkSlot slot, int count, bool picking, bool reuseSamples)
         {

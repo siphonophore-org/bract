@@ -1,13 +1,12 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Providers;
+using Siphonophore.Stolon;
 
 namespace Jellyfin.Plugin.Bract.Services.Posters
 {
@@ -31,8 +30,8 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         // Items remembered at once. Each entry is only a list of URLs; the images live in the cache.
         private const int MaxItems = 32;
 
-        private readonly ConcurrentDictionary<Guid, Entry> _entries = new();
-        private long _sequence;
+        // The longest an image stays in the cache, which bounds how long a set can be worth offering again.
+        private readonly ExpiringMap<Guid, Entry> _entries = new(MaxItems, TimeSpan.FromMinutes(GeneratedImageCache.MaxLifetimeMinutes));
 
         /// <summary>
         /// Builds the value a remembered set must match to be reused: the configuration version, the
@@ -86,7 +85,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             ArgumentNullException.ThrowIfNull(cache);
 
             images = Array.Empty<RemoteImageInfo>();
-            if (!_entries.TryGetValue(itemId, out var entry))
+            if (!_entries.TryGet(itemId, out var entry))
             {
                 return false;
             }
@@ -94,7 +93,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             if (!string.Equals(entry.Stamp, stamp, StringComparison.Ordinal)
                 || !entry.Tokens.All(token => cache.IsAlive(token, PickMargin)))
             {
-                _entries.TryRemove(itemId, out _);
+                _entries.Remove(itemId);
                 return false;
             }
 
@@ -116,20 +115,9 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 return;
             }
 
-            _entries[itemId] = new Entry(stamp, images, tokens, Interlocked.Increment(ref _sequence));
-
-            var overflow = _entries.Count - MaxItems;
-            if (overflow <= 0)
-            {
-                return;
-            }
-
-            foreach (var key in _entries.OrderBy(p => p.Value.Sequence).Take(overflow).Select(p => p.Key).ToArray())
-            {
-                _entries.TryRemove(key, out _);
-            }
+            _entries.Set(itemId, new Entry(stamp, images, tokens));
         }
 
-        private sealed record Entry(string Stamp, IReadOnlyList<RemoteImageInfo> Images, IReadOnlyList<string> Tokens, long Sequence);
+        private sealed record Entry(string Stamp, IReadOnlyList<RemoteImageInfo> Images, IReadOnlyList<string> Tokens);
     }
 }

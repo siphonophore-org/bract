@@ -19,6 +19,7 @@
       <PrivateAssets>all</PrivateAssets>
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
     <PackageReference Include="Siphonophore.Stolon" Version="12.4.39" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>

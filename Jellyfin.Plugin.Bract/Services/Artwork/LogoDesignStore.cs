@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using Jellyfin.Plugin.Bract.Models;
+using Microsoft.Extensions.Logging;
 using Siphonophore.Stolon;
 
 namespace Jellyfin.Plugin.Bract.Services.Artwork
@@ -26,15 +25,12 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
     /// without bloating the XML the server reads on every start.
     /// </summary>
     /// <remarks>
-    /// Written through the shared <see cref="JsonFileStore{T}"/>, which writes atomically. Reading
-    /// is done here rather than through it, because the store treats a corrupt file the same as a
-    /// missing one, and only a missing file may be seeded with a fresh design. The parameterless
-    /// constructor keeps everything in memory, for tests and for any caller with no data directory
-    /// to write to.
+    /// Kept through the shared <see cref="JsonFileStore{T}"/>, which moves a file it could not read aside before anything
+    /// is written over it. The parameterless constructor keeps everything in memory, for tests and for any caller with no
+    /// data directory to write to.
     /// </remarks>
     public sealed class LogoDesignStore
     {
-        private readonly string? _path;
         private readonly JsonFileStore<LogoDesignDocument>? _file;
         private List<LogoConfiguration> _memory = new List<LogoConfiguration>();
 
@@ -42,10 +38,10 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         /// Initializes a new instance of the <see cref="LogoDesignStore"/> class backed by a file.
         /// </summary>
         /// <param name="path">Absolute path to the JSON file holding the designs.</param>
-        public LogoDesignStore(string path)
+        /// <param name="logger">Reports a file that cannot be read.</param>
+        public LogoDesignStore(string path, ILogger<LogoDesignStore>? logger = null)
         {
-            _file = new JsonFileStore<LogoDesignDocument>(path);
-            _path = path;
+            _file = new JsonFileStore<LogoDesignDocument>(path, logger);
         }
 
         /// <summary>
@@ -69,57 +65,15 @@ namespace Jellyfin.Plugin.Bract.Services.Artwork
         /// <param name="logos">The stored designs; empty when there are none or the file cannot be read.</param>
         public bool TryLoad(out IReadOnlyList<LogoConfiguration> logos)
         {
-            logos = Array.Empty<LogoConfiguration>();
-            if (_path == null)
+            if (_file == null)
             {
                 logos = _memory.ToList();
                 return true;
             }
 
-            try
-            {
-                if (!File.Exists(_path))
-                {
-                    return true;
-                }
-
-                var document = JsonSerializer.Deserialize<LogoDesignDocument>(File.ReadAllText(_path));
-                if (document?.Logos == null)
-                {
-                    return false;
-                }
-
-                logos = document.Logos.Where(logo => logo != null).ToList();
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Copies an unreadable file aside to a <c>.bak</c> beside it, so a later save from the
-        /// configuration page cannot destroy the only copy of the user's designs. Returns the backup
-        /// path, or null when there was nothing to copy or the copy failed.
-        /// </summary>
-        public string? PreserveUnreadable()
-        {
-            if (_path == null || !File.Exists(_path))
-            {
-                return null;
-            }
-
-            var backup = _path + ".bak";
-            try
-            {
-                File.Copy(_path, backup, overwrite: true);
-                return backup;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return null;
-            }
+            var readable = _file.TryLoad(out var document);
+            logos = document.Logos?.Where(logo => logo != null).ToList() ?? new List<LogoConfiguration>();
+            return readable;
         }
 
         /// <summary>Replaces the stored designs.</summary>

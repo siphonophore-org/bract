@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.Bract.Tests;
 public class OverlaySettingTests
 {
     private static IPosterGenerator Generator(PosterStyle style) =>
-        PreviewService.GetStyleCatalog().Single(g => g.Style == style);
+        PosterGeneratorFactory.Catalog.Single(g => g.Style == style);
 
     private static PosterSettingState State(PosterStyle style, string setting) =>
         Generator(style).SettingRules.TryGetValue(setting, out var s) ? s : PosterSettingState.Optional;
@@ -77,7 +77,7 @@ public class OverlaySettingTests
     [Fact]
     public void NoDesignWordsASettingItHides()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             foreach (var (setting, _) in generator.SettingText)
             {

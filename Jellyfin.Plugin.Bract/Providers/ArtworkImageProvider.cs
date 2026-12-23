@@ -32,11 +32,13 @@ namespace Jellyfin.Plugin.Bract.Providers
 
         private readonly ILogger<ArtworkImageProvider> _logger;
         private readonly IProviderManager _providerManager;
+        private readonly ArtworkService _artwork;
 
-        public ArtworkImageProvider(ILogger<ArtworkImageProvider> logger, IProviderManager providerManager)
+        public ArtworkImageProvider(ILogger<ArtworkImageProvider> logger, IProviderManager providerManager, ArtworkService artwork)
         {
             _logger = logger;
             _providerManager = providerManager;
+            _artwork = artwork;
         }
 
         public string Name => ProviderName;
@@ -49,21 +51,14 @@ namespace Jellyfin.Plugin.Bract.Providers
         // The image types the item's profile has turned on.
         public IEnumerable<ImageType> GetSupportedImages(BaseItem item)
         {
-            var plugin = Plugin.Instance;
-            if (item == null || plugin?.Configuration == null)
-            {
-                return Array.Empty<ImageType>();
-            }
-
-            return plugin.ArtworkService.GetEnabledImageTypes(item);
+            return item == null ? Array.Empty<ImageType>() : _artwork.GetEnabledImageTypes(item);
         }
 
         // GetImage
         // Generates one image of the requested type.
         public async Task<DynamicImageResponse> GetImage(BaseItem item, ImageType type, CancellationToken cancellationToken)
         {
-            var plugin = Plugin.Instance;
-            if (item == null || plugin?.Configuration == null)
+            if (item == null)
             {
                 return NoImage();
             }
@@ -75,7 +70,7 @@ namespace Jellyfin.Plugin.Bract.Providers
 
             try
             {
-                var results = await plugin.ArtworkService.GenerateAsync(item, type, 1, false, cancellationToken).ConfigureAwait(false);
+                var results = await _artwork.GenerateAsync(item, type, 1, false, cancellationToken).ConfigureAwait(false);
                 if (results.Count == 0)
                 {
                     _logger.LogDebug("No {Type} image could be generated for {Name}", type, item.Name);
@@ -84,7 +79,7 @@ namespace Jellyfin.Plugin.Bract.Providers
 
                 if (item is Episode && type == ImageType.Primary)
                 {
-                    await SaveEpisodeBackdropAsync(plugin, item, cancellationToken).ConfigureAwait(false);
+                    await SaveEpisodeBackdropAsync(item, cancellationToken).ConfigureAwait(false);
                 }
 
                 var result = results[0];
@@ -115,7 +110,7 @@ namespace Jellyfin.Plugin.Bract.Providers
         // one. The episode's Backdrop slot is honoured here instead, alongside its poster and from
         // the same frame pool, which keeps what the earlier "save extracted frame as backdrop"
         // option did. It only fills a missing backdrop.
-        private async Task SaveEpisodeBackdropAsync(Plugin plugin, BaseItem item, CancellationToken cancellationToken)
+        private async Task SaveEpisodeBackdropAsync(BaseItem item, CancellationToken cancellationToken)
         {
             if (item.HasImage(ImageType.Backdrop))
             {
@@ -124,7 +119,7 @@ namespace Jellyfin.Plugin.Bract.Providers
 
             try
             {
-                var results = await plugin.ArtworkService.GenerateAsync(item, ImageType.Backdrop, 1, false, cancellationToken).ConfigureAwait(false);
+                var results = await _artwork.GenerateAsync(item, ImageType.Backdrop, 1, false, cancellationToken).ConfigureAwait(false);
                 if (results.Count == 0)
                 {
                     return;

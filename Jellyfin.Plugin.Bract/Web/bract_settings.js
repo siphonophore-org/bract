@@ -305,23 +305,22 @@ function build(view) {
         });
     }
 
-    // readBase64
-    // Reads a picked file as base64, the form the upload route takes.
+    // uploadFont
+    // Sends one picked font as a form file. ApiClient.ajax only sends text, so the request is made here with its headers.
     //
     // Inputs
     // file [File]: The picked font.
     //
     // Output
-    // [Promise<string>]: The file's bytes as base64.
-    function readBase64(file) {
-        return new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onload = function () {
-                var url = String(reader.result || '');
-                resolve(url.slice(url.indexOf(',') + 1));
-            };
-            reader.onerror = function () { reject(new Error(t.format('ErrorReadFile', file.name))); };
-            reader.readAsDataURL(file);
+    // [Promise]: Resolves once the font is stored, or rejects with the server's response.
+    function uploadFont(file) {
+        var form = new FormData();
+        form.append('file', file, file.name);
+
+        var headers = {};
+        ApiClient.setRequestHeaders(headers);
+        return fetch(withLanguage(FONTS_URL), { method: 'POST', headers: headers, body: form }).then(function (response) {
+            if (!response.ok) throw response;
         });
     }
 
@@ -337,14 +336,7 @@ function build(view) {
         var refused = [];
         return files.reduce(function (chain, file) {
             return chain.then(function () {
-                return readBase64(file).then(function (data) {
-                    return ApiClient.ajax({
-                        type: 'POST',
-                        url: withLanguage(FONTS_URL),
-                        data: JSON.stringify({ FileName: file.name, Data: data }),
-                        contentType: 'application/json'
-                    });
-                }).catch(function (error) {
+                return uploadFont(file).catch(function (error) {
                     return shared.errorText(error, t.tr('ErrorUploadFont')).then(function (text) {
                         refused.push(t.format('ErrorUploadFontNamed', file.name) + ' ' + text);
                     });

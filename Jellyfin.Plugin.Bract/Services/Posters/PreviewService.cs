@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Utilities;
@@ -31,7 +32,8 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         private const int SeasonCount = 12;
         private const int ProductionYear = 2024;
 
-        private readonly ILoggerFactory _loggerFactory;
+        private readonly PosterGeneratorFactory _generators;
+        private readonly PluginConfigurationAccess? _configuration;
         private readonly ILogger<PreviewService> _logger;
         private readonly CroppingService _croppingService;
         private readonly LogoRenderer _logoRenderer;
@@ -53,14 +55,15 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         /// world-writable, so a fixed path there could be pre-created by another local user and
         /// have its files replaced with symlinks that this process would then follow.
         /// </summary>
-        public PreviewService(ILoggerFactory loggerFactory, string assetRoot)
+        public PreviewService(ILoggerFactory loggerFactory, string assetRoot, PosterGeneratorFactory? generators = null, PluginConfigurationAccess? configuration = null)
         {
             ArgumentNullException.ThrowIfNull(loggerFactory);
 
-            _loggerFactory = loggerFactory;
+            _generators = generators ?? new PosterGeneratorFactory(loggerFactory);
+            _configuration = configuration;
             _logger = loggerFactory.CreateLogger<PreviewService>();
-            _croppingService = new CroppingService(_loggerFactory.CreateLogger<CroppingService>());
-            _logoRenderer = new LogoRenderer(_loggerFactory.CreateLogger<LogoRenderer>());
+            _croppingService = new CroppingService(loggerFactory.CreateLogger<CroppingService>());
+            _logoRenderer = new LogoRenderer(loggerFactory.CreateLogger<LogoRenderer>());
             _assetRoot = assetRoot;
         }
 
@@ -73,7 +76,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
 
             var shaped = settings.Clone();
             shaped.Shape = shape;
-            BasePosterGenerator.WithFrameExtraction(shaped, Plugin.Instance?.Configuration?.FrameExtraction);
+            BasePosterGenerator.WithFrameExtraction(shaped, _configuration?.FrameExtraction);
 
             var assetDir = EnsureAssetsExtracted();
             var baseImage = DemoImage("demo-base.png");
@@ -209,12 +212,6 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
             return GridComposer.Compose(frames, baseImage.Width, baseImage.Height, gap);
         }
 
-        /// <summary>
-        /// Gets or sets where the posters drawn here look up a text logo's design. Unset, they use
-        /// the server's logo designs. The demo images set it, since they draw with no server.
-        /// </summary>
-        public Func<Guid, LogoSettings>? LogoDesigns { get; set; }
-
         // RenderPoster
         // Shared render path: adjusts the design for its shape, crops the base image, selects the
         // style's generator, and returns the encoded poster. Both the live preview and the offline
@@ -240,13 +237,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 subject.VideoMetadata.VideoWidth = canvas.Width;
                 subject.VideoMetadata.VideoHeight = canvas.Height;
 
-                var generator = CreateGeneratorFor(adjusted);
-                if (LogoDesigns != null && generator is BasePosterGenerator drawn)
-                {
-                    drawn.LogoDesigns = LogoDesigns;
-                }
-
-                return generator.Generate(canvas, subject, adjusted);
+                return _generators.Create(adjusted.PosterStyle, adjusted.Shape).Generate(canvas, subject, adjusted);
             }
             finally
             {
@@ -282,84 +273,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
                 skCanvas.Clear(SKColors.Transparent);
             }
 
-            return CreateGeneratorFor(adjusted).Generate(canvas, subject, adjusted);
-        }
-
-        // CreateGeneratorFor
-        // The design's style, or Standard when the style cannot lay out the design's shape.
-        private IPosterGenerator CreateGeneratorFor(PosterSettings settings)
-        {
-            var generator = CreateGenerator(settings.PosterStyle, _loggerFactory);
-            return generator.Supports(settings.Shape)
-                ? generator
-                : CreateGenerator(PosterStyle.Standard, _loggerFactory);
-        }
-
-        // CreateGenerator
-        // Maps a poster style to its generator implementation. Single source of truth for style
-        // selection, shared by the preview, the demos, and the runtime artwork service.
-        public static IPosterGenerator CreateGenerator(PosterStyle style, ILoggerFactory loggerFactory)
-        {
-            ArgumentNullException.ThrowIfNull(loggerFactory);
-
-            // Found rather than listed: a new design is a class and an enum value, with nothing to
-            // remember to register here. A style with no generator falls back to Standard, which is
-            // what an unknown value stored by a newer version should draw.
-            var type = GeneratorTypes.TryGetValue(style, out var found)
-                ? found
-                : GeneratorTypes[PosterStyle.Standard];
-
-            var logger = LoggerFor(type, loggerFactory);
-            return (IPosterGenerator)Activator.CreateInstance(type, logger)!;
-        }
-
-        // The generic CreateLogger<T>(ILoggerFactory), looked up once and shared by every generator. Declared
-        // before GeneratorTypes, whose initializer uses it.
-        private static readonly MethodInfo CreateLoggerMethod = typeof(LoggerFactoryExtensions)
-            .GetMethod(nameof(LoggerFactoryExtensions.CreateLogger), new[] { typeof(ILoggerFactory) })!;
-
-        // GeneratorTypes
-        // Every concrete generator in the assembly, keyed by the style it says it draws. Built once:
-        // the reflection happens on first use rather than per poster.
-        private static readonly Dictionary<PosterStyle, Type> GeneratorTypes = DiscoverGenerators();
-
-        private static Dictionary<PosterStyle, Type> DiscoverGenerators()
-        {
-            var generators = new Dictionary<PosterStyle, Type>();
-
-            foreach (var type in typeof(BasePosterGenerator).Assembly.GetTypes())
-            {
-                if (type.IsAbstract || !typeof(BasePosterGenerator).IsAssignableFrom(type))
-                {
-                    continue;
-                }
-
-                // The style is an instance property, so a throwaway instance is the only way to ask
-                // a generator which style it draws. NullLogger keeps that free of side effects.
-                var probe = (IPosterGenerator)Activator.CreateInstance(type, LoggerFor(type, NullLoggerFactory.Instance))!;
-                generators[probe.Style] = type;
-            }
-
-            return generators;
-        }
-
-        // LoggerFor
-        // A generator takes ILogger<itself>, so the logger is made for the type being built.
-        private static object LoggerFor(Type generator, ILoggerFactory loggerFactory)
-        {
-            return CreateLoggerMethod
-                .MakeGenericMethod(generator)
-                .Invoke(null, new object[] { loggerFactory })!;
-        }
-
-        // GetStyleCatalog
-        // Returns one generator per poster style so the configuration UI can read each style's own
-        // description and shapes instead of keeping a duplicate copy.
-        public static IReadOnlyList<IPosterGenerator> GetStyleCatalog()
-        {
-            return PosterStyles.Offered
-                .Select(style => CreateGenerator(style, NullLoggerFactory.Instance))
-                .ToList();
+            return _generators.Create(adjusted.PosterStyle, adjusted.Shape).Generate(canvas, subject, adjusted);
         }
 
         // GetComponentImage

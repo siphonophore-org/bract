@@ -1,56 +1,59 @@
 using System;
-using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Jellyfin.Plugin.Bract.Models;
-using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.TV;
 using Xunit;
-using static Jellyfin.Plugin.Bract.Tests.GeneratedImageCacheTests;
 
 namespace Jellyfin.Plugin.Bract.Tests;
 
 /// <summary>
-/// A parent's videos are found once for all the image types one refresh asks for, and found again
-/// once that refresh is over.
+/// A parent's videos are found once for all the image types one refresh asks for.
 /// </summary>
 public class RecentSourcesTests
 {
-    private static readonly Guid Series = Guid.Parse("5d1a4a6bd5d84d5cb54b7c1e2d1f0a11");
-
-    private static IReadOnlyList<Video> Videos(int count)
+    private sealed class CountedSeason : Season
     {
-        var videos = new List<Video>();
-        for (var i = 0; i < count; i++)
+        private readonly Episode[] _episodes;
+
+        public CountedSeason(params Episode[] episodes)
         {
-            videos.Add(new Video { Path = "/media/show/" + i + ".mkv" });
+            Id = Guid.NewGuid();
+            _episodes = episodes;
         }
 
-        return videos;
+        public int Reads { get; private set; }
+
+        public override System.Collections.Generic.IEnumerable<MediaBrowser.Controller.Entities.BaseItem> Children
+        {
+            get
+            {
+                Reads++;
+                return _episodes;
+            }
+        }
     }
 
     [Fact]
-    public void AnAnswerIsReusedWhileItIsRecent()
+    public void AParentIsWalkedOnceWhileItsAnswerIsRecent()
     {
-        var time = new ManualTime();
-        var recent = new RecentSources(time);
-        var videos = Videos(3);
+        var file = Path.GetTempFileName();
+        try
+        {
+            var season = new CountedSeason(new Episode { Path = file });
 
-        recent.Set(Series, 0, videos);
-        time.Advance(RecentSources.Lifetime);
+            var first = ArtworkSources.GetPlayableSources(season);
+            var reads = season.Reads;
+            var second = ArtworkSources.GetPlayableSources(season);
 
-        Assert.True(recent.TryGet(Series, 0, out var remembered));
-        Assert.Same(videos, remembered);
-    }
-
-    [Fact]
-    public void AnAnswerLapses()
-    {
-        var time = new ManualTime();
-        var recent = new RecentSources(time);
-
-        recent.Set(Series, 0, Videos(3));
-        time.Advance(RecentSources.Lifetime + TimeSpan.FromSeconds(1));
-
-        Assert.False(recent.TryGet(Series, 0, out var remembered));
-        Assert.Empty(remembered);
+            Assert.Single(first);
+            Assert.Same(first, second);
+            Assert.Equal(reads, season.Reads);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     /// <summary>
@@ -60,41 +63,30 @@ public class RecentSourcesTests
     [Fact]
     public void AnAnswerBelongsToTheSettingItWasFoundUnder()
     {
-        var recent = new RecentSources(new ManualTime());
+        var files = Enumerable.Range(0, 3).Select(_ => Path.GetTempFileName()).ToArray();
+        try
+        {
+            var season = new CountedSeason(files.Select(file => new Episode { Path = file }).ToArray());
 
-        recent.Set(Series, 5, Videos(3));
-
-        Assert.False(recent.TryGet(Series, 0, out _));
-        Assert.True(recent.TryGet(Series, 5, out _));
+            Assert.Equal(3, ArtworkSources.GetPlayableSources(season).Count);
+            Assert.Single(ArtworkSources.GetPlayableSources(season, 1));
+        }
+        finally
+        {
+            Array.ForEach(files, File.Delete);
+        }
     }
 
-    /// <summary>
-    /// A parent whose files have not appeared yet is looked at again on the next request rather
-    /// than being held empty.
-    /// </summary>
+    /// <summary>A parent whose files have not appeared yet is looked at again on the next request.</summary>
     [Fact]
     public void AParentWithNoVideosIsNotRemembered()
     {
-        var recent = new RecentSources(new ManualTime());
+        var season = new CountedSeason();
 
-        recent.Set(Series, 0, Array.Empty<Video>());
+        Assert.Empty(ArtworkSources.GetPlayableSources(season));
+        var reads = season.Reads;
+        ArtworkSources.GetPlayableSources(season);
 
-        Assert.False(recent.TryGet(Series, 0, out _));
-    }
-
-    [Fact]
-    public void TheOldestAnswersGoOnceThereAreTooMany()
-    {
-        var time = new ManualTime();
-        var recent = new RecentSources(time);
-
-        recent.Set(Series, 0, Videos(1));
-        for (var i = 0; i < RecentSources.MaxItems; i++)
-        {
-            time.Advance(TimeSpan.FromMilliseconds(1));
-            recent.Set(Guid.NewGuid(), 0, Videos(1));
-        }
-
-        Assert.False(recent.TryGet(Series, 0, out _));
+        Assert.True(season.Reads > reads);
     }
 }

@@ -248,7 +248,7 @@ namespace Jellyfin.Plugin.Bract.Services.Posters
         /// <returns>One entry per style, in the order the styles are registered.</returns>
         public static IEnumerable<object> Styles(string? language = null)
         {
-            return PreviewService.GetStyleCatalog()
+            return PosterGeneratorFactory.Catalog
                 .Select(g => new
                 {
                     value = g.Style.ToString(),

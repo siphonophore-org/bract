@@ -40,6 +40,7 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
         private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger<DemoImageGenerator> _logger;
         private readonly PreviewService _previewService;
+        private readonly PosterGeneratorFactory _generators;
 
         // Demo artwork is sourced from the plugin's embedded assets (extracted by PreviewService),
         // so there is a single copy of the art shared with the live preview.
@@ -59,9 +60,11 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
 
             // Offline tool: no Jellyfin application paths available, so the demo art is
             // materialized under the local temp directory instead of the plugin data folder.
+            _generators = new PosterGeneratorFactory(_loggerFactory);
             _previewService = new PreviewService(
                 _loggerFactory,
-                Path.Combine(Path.GetTempPath(), "bract-demo-assets"));
+                Path.Combine(Path.GetTempPath(), "bract-demo-assets"),
+                _generators);
 
             var assetDir = _previewService.GetDemoAssetDirectory();
             _baseImagePath = Path.Combine(assetDir, "demo-base.png");
@@ -168,7 +171,7 @@ namespace Jellyfin.Plugin.Bract.DemoGenerator
             var textLogo = string.IsNullOrEmpty(template.TextLogo)
                 ? null
                 : await LoadLogoExampleAsync(template.TextLogo).ConfigureAwait(false);
-            _previewService.LogoDesigns = textLogo == null ? null : _ => textLogo;
+            _generators.LogoDesigns = textLogo == null ? null : _ => textLogo;
 
             if (File.Exists(_seriesPosterPath))
             {

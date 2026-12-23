@@ -33,6 +33,7 @@ namespace Jellyfin.Plugin.Bract.Models
         // finds them while it is built, for its first episode; anything else only when a render
         // first has to extract. A parent's are shared between subjects built moments apart.
         private IReadOnlyList<Video>? _playableSources;
+        private int _videosPerParent = ArtworkSources.DefaultVideosPerParent;
 
         public ArtworkSubject()
         {
@@ -89,7 +90,7 @@ namespace Jellyfin.Plugin.Bract.Models
 
             lock (_sourcesLock)
             {
-                return _playableSources ??= ArtworkSources.GetPlayableSources(item);
+                return _playableSources ??= ArtworkSources.GetPlayableSources(item, _videosPerParent);
             }
         }
 
@@ -260,22 +261,26 @@ namespace Jellyfin.Plugin.Bract.Models
         }
 
         // FromItem
-        // Builds the subject for any supported library item.
-        public static ArtworkSubject FromItem(BaseItem item)
+        // Builds the subject for any supported library item, whose frames come from at most
+        // videosPerParent of its videos, or from every one at 0.
+        public static ArtworkSubject FromItem(BaseItem item, int videosPerParent = ArtworkSources.DefaultVideosPerParent)
         {
             ArgumentNullException.ThrowIfNull(item);
 
             var kind = ArtworkSources.KindOf(item);
-            return kind switch
+            var subject = kind switch
             {
                 ArtworkItemKind.Episode => FromEpisode((Episode)item),
-                ArtworkItemKind.Season => FromSeason((Season)item),
-                ArtworkItemKind.Series => FromSeries((Series)item),
+                ArtworkItemKind.Season => FromSeason((Season)item, videosPerParent),
+                ArtworkItemKind.Series => FromSeries((Series)item, videosPerParent),
                 ArtworkItemKind.Movie => FromMovie((Movie)item),
                 ArtworkItemKind.Video => FromStandalone((Video)item, ArtworkItemKind.Video),
                 { } group when group.IsGroup() => FromGroup((Folder)item, group),
                 _ => throw new ArgumentException("Artwork can only be generated for series, seasons, episodes, videos, collections, and folders that can hold video.", nameof(item))
             };
+
+            subject._videosPerParent = videosPerParent;
+            return subject;
         }
 
         // FolderNameOf
@@ -365,12 +370,12 @@ namespace Jellyfin.Plugin.Bract.Models
 
         // FromSeason
         // Builds the subject for a season. The video source is its first playable episode.
-        public static ArtworkSubject FromSeason(Season season)
+        public static ArtworkSubject FromSeason(Season season, int videosPerParent = ArtworkSources.DefaultVideosPerParent)
         {
             ArgumentNullException.ThrowIfNull(season);
 
             var series = season.Series;
-            var sources = ArtworkSources.GetPlayableSources(season);
+            var sources = ArtworkSources.GetPlayableSources(season, videosPerParent);
             var source = sources.Count > 0 ? sources[0] : null;
 
             var subject = new ArtworkSubject(VideoMetadata.Create(season, series, source))
@@ -389,11 +394,11 @@ namespace Jellyfin.Plugin.Bract.Models
 
         // FromSeries
         // Builds the subject for a series. The video source is its first playable episode.
-        public static ArtworkSubject FromSeries(Series series)
+        public static ArtworkSubject FromSeries(Series series, int videosPerParent = ArtworkSources.DefaultVideosPerParent)
         {
             ArgumentNullException.ThrowIfNull(series);
 
-            var sources = ArtworkSources.GetPlayableSources(series);
+            var sources = ArtworkSources.GetPlayableSources(series, videosPerParent);
             var source = sources.Count > 0 ? sources[0] : null;
 
             var subject = new ArtworkSubject(VideoMetadata.Create(series, series, source))

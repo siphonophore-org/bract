@@ -31,7 +31,7 @@ public class TextPositionTests
     [Fact]
     public void EveryOtherDesignOffersTextPosition()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             var offered = !generator.SettingRules.TryGetValue(PosterSettingRules.TextPosition, out var state)
                 || state == PosterSettingState.Optional;
@@ -49,7 +49,7 @@ public class TextPositionTests
     {
         foreach (var style in CannotBePositioned)
         {
-            var generator = PreviewService.GetStyleCatalog().Single(g => g.Style == style);
+            var generator = PosterGeneratorFactory.Catalog.Single(g => g.Style == style);
 
             Assert.Equal(
                 PosterSettingState.Hidden,
@@ -83,7 +83,7 @@ public class TextPositionTests
     [Fact]
     public void EveryOtherDesignOffersTextAlignment()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             var offered = !generator.SettingRules.TryGetValue(PosterSettingRules.TextAlignment, out var state)
                 || state == PosterSettingState.Optional;
@@ -149,7 +149,7 @@ public class TextPositionTests
     [Fact]
     public void EveryDesignSaysWhatItsTitleAndSubtitleAre()
     {
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             foreach (var sentence in new[] { generator.PrimaryDescription, generator.SecondaryDescription }.Select(key => StolonTranslations.Get(key)))
             {

@@ -7,6 +7,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Bract.Configuration;
+using Jellyfin.Plugin.Bract.Services;
 using Jellyfin.Plugin.Bract.Services.Artwork;
 using Jellyfin.Plugin.Bract.Services.Posters;
 using MediaBrowser.Common.Configuration;
@@ -47,14 +49,29 @@ namespace Jellyfin.Plugin.Bract.Providers
         private readonly IConfigurationManager _configurationManager;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ILibraryManager _libraryManager;
+        private readonly ArtworkService _artwork;
+        private readonly PosterConfigurationService _designs;
+        private readonly GeneratedImageCache _imageCache;
+        private readonly GeneratedCandidateMemo _candidateMemo;
+        private readonly PluginConfigurationAccess _configuration;
 
         public ArtworkRemoteImageProvider(
             ILogger<ArtworkRemoteImageProvider> logger,
             IServerApplicationHost appHost,
             IConfigurationManager configurationManager,
             IHttpContextAccessor httpContextAccessor,
-            ILibraryManager libraryManager)
+            ILibraryManager libraryManager,
+            ArtworkService artwork,
+            PosterConfigurationService designs,
+            GeneratedImageCache imageCache,
+            GeneratedCandidateMemo candidateMemo,
+            PluginConfigurationAccess configuration)
         {
+            _artwork = artwork;
+            _designs = designs;
+            _imageCache = imageCache;
+            _candidateMemo = candidateMemo;
+            _configuration = configuration;
             _libraryManager = libraryManager;
             _logger = logger;
             _appHost = appHost;
@@ -78,21 +95,14 @@ namespace Jellyfin.Plugin.Bract.Providers
         // The image types the item's profile has turned on.
         public IEnumerable<ImageType> GetSupportedImages(BaseItem item)
         {
-            var plugin = Plugin.Instance;
-            if (item == null || plugin?.Configuration == null)
-            {
-                return Array.Empty<ImageType>();
-            }
-
-            return plugin.ArtworkService.GetEnabledImageTypes(item);
+            return item == null ? Array.Empty<ImageType>() : _artwork.GetEnabledImageTypes(item);
         }
 
         // GetImages
         // Renders candidates for every enabled image type and publishes them as remote images.
         public async Task<IEnumerable<RemoteImageInfo>> GetImages(BaseItem item, CancellationToken cancellationToken)
         {
-            var plugin = Plugin.Instance;
-            if (item == null || plugin?.Configuration == null)
+            if (item == null)
             {
                 return Array.Empty<RemoteImageInfo>();
             }
@@ -119,8 +129,8 @@ namespace Jellyfin.Plugin.Bract.Providers
 
             // The dialog asks for everything again on every type switch and page, so a set rendered
             // moments ago is offered again while nothing it was drawn from has changed.
-            var stamp = GeneratedCandidateMemo.StampFor(item, plugin.PosterConfigService.Version);
-            if (picking && plugin.CandidateMemo.TryGet(item.Id, stamp, plugin.GeneratedImageCache, out var remembered))
+            var stamp = GeneratedCandidateMemo.StampFor(item, _designs.Version);
+            if (picking && _candidateMemo.TryGet(item.Id, stamp, _imageCache, out var remembered))
             {
                 _logger.LogDebug("Offering {Count} remembered image(s) for {Name}", remembered.Count, item.Name);
                 return remembered;
@@ -135,14 +145,14 @@ namespace Jellyfin.Plugin.Bract.Providers
             // library's setting where it has one, the server's otherwise.
             var language = item.PreferredMetadataLanguage;
 
-            foreach (var (type, count) in Plan(plugin.ArtworkService.GetEnabledImageTypes(item), picking, plugin.Configuration.ImageChoiceCount, backdropLimit))
+            foreach (var (type, count) in Plan(_artwork.GetEnabledImageTypes(item), picking, _configuration.Current.ImageChoiceCount, backdropLimit))
             {
                 try
                 {
-                    var generated = await plugin.ArtworkService.GenerateAsync(item, type, count, picking, cancellationToken).ConfigureAwait(false);
+                    var generated = await _artwork.GenerateAsync(item, type, count, picking, cancellationToken).ConfigureAwait(false);
                     foreach (var artwork in generated)
                     {
-                        var token = plugin.GeneratedImageCache.Add(artwork.Bytes, artwork.MimeType);
+                        var token = _imageCache.Add(artwork.Bytes, artwork.MimeType);
                         var url = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}/{GeneratedImageRoute}/{token}");
 
                         tokens.Add(token);
@@ -155,7 +165,7 @@ namespace Jellyfin.Plugin.Bract.Providers
                         var thumbnailUrl = url;
                         if (picking && GeneratedThumbnail.Create(artwork.Bytes, artwork.MimeType) is { } thumbnail)
                         {
-                            var thumbnailToken = plugin.GeneratedImageCache.Add(thumbnail, artwork.MimeType);
+                            var thumbnailToken = _imageCache.Add(thumbnail, artwork.MimeType);
                             thumbnailUrl = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}/{GeneratedImageRoute}/{thumbnailToken}");
                             tokens.Add(thumbnailToken);
                         }
@@ -187,7 +197,7 @@ namespace Jellyfin.Plugin.Bract.Providers
             // picker to offer.
             if (complete && picking)
             {
-                plugin.CandidateMemo.Set(item.Id, stamp, images, tokens);
+                _candidateMemo.Set(item.Id, stamp, images, tokens);
             }
 
             _logger.LogDebug("Offering {Count} generated image(s) for {Name}", images.Count, item.Name);
@@ -246,10 +256,9 @@ namespace Jellyfin.Plugin.Bract.Providers
         // instead of going over the network, so the bytes are returned without an HTTP round trip.
         public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken)
         {
-            var plugin = Plugin.Instance;
             var token = ExtractToken(url);
 
-            if (plugin != null && token != null && plugin.GeneratedImageCache.TryGet(token, out var bytes, out var contentType))
+            if (token != null && _imageCache.TryGet(token, out var bytes, out var contentType))
             {
                 var content = new ByteArrayContent(bytes);
                 content.Headers.ContentType = new MediaTypeHeaderValue(contentType);

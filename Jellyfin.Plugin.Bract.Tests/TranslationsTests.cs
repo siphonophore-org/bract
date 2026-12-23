@@ -90,7 +90,7 @@ public class TranslationsTests
 
         served.AddRange(SettingOptions.All().Values.Concat(SettingOptions.FrameExtractionOptions().Values).SelectMany(o => o).Select(o => o.Label));
 
-        foreach (var generator in PreviewService.GetStyleCatalog())
+        foreach (var generator in PosterGeneratorFactory.Catalog)
         {
             served.Add(StolonTranslations.Get(generator.Description));
             served.Add(StolonTranslations.Get(generator.PrimaryDescription));

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Bract.Configuration;
 using Jellyfin.Plugin.Bract.Models;
 using Jellyfin.Plugin.Bract.Services;
 using Jellyfin.Plugin.Bract.Services.Artwork;
@@ -45,6 +46,7 @@ public sealed class CanvasServiceTests : IDisposable
             _pools,
             new CroppingService(NullLogger<CroppingService>.Instance),
             new BrightnessService(NullLogger<BrightnessService>.Instance),
+            new PluginConfigurationAccess(),
             limit);
 
     private static Task Visit(CanvasService canvases, Action<SKBitmap> visit)

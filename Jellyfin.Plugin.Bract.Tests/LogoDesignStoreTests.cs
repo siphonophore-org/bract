@@ -70,9 +70,7 @@ public class LogoDesignStoreTests
     /// </summary>
     [Theory]
     [InlineData("{ not json at all")]
-    [InlineData("   ")]
-    [InlineData("null")]
-    [InlineData("{ \"Logos\": null }")]
+    [InlineData("[]")]
     public void TryLoad_ReportsAFileThatCannotBeRead(string content)
     {
         var path = Path.Combine(Path.GetTempPath(), "bract-logos-" + Guid.NewGuid().ToString("N") + ".json");
@@ -81,6 +79,27 @@ public class LogoDesignStoreTests
         try
         {
             Assert.False(new LogoDesignStore(path).TryLoad(out var logos));
+            Assert.Empty(logos);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>A file that holds no designs has nothing to lose, so it is a first run like a missing one.</summary>
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("null")]
+    [InlineData("{ \"Logos\": null }")]
+    public void TryLoad_TreatsAFileHoldingNothingAsEmpty(string content)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "bract-logos-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(path, content);
+
+        try
+        {
+            Assert.True(new LogoDesignStore(path).TryLoad(out var logos));
             Assert.Empty(logos);
         }
         finally
@@ -98,24 +117,28 @@ public class LogoDesignStoreTests
         Assert.Empty(logos);
     }
 
+    /// <summary>The next save keeps the damaged file under another name, so the designs in it can be repaired by hand.</summary>
     [Fact]
-    public void PreserveUnreadable_CopiesTheFileAside()
+    public void Save_MovesAFileItCouldNotReadAside()
     {
-        var path = Path.Combine(Path.GetTempPath(), "bract-logos-" + Guid.NewGuid().ToString("N") + ".json");
+        var folder = Directory.CreateTempSubdirectory("bract-logos-").FullName;
+        var path = Path.Combine(folder, "logos.json");
         File.WriteAllText(path, "{ damaged");
 
         try
         {
-            var backup = new LogoDesignStore(path).PreserveUnreadable();
+            var store = new LogoDesignStore(path);
+            Assert.False(store.TryLoad(out _));
 
-            Assert.Equal(path + ".bak", backup);
-            Assert.Equal("{ damaged", File.ReadAllText(backup!));
-            Assert.Equal("{ damaged", File.ReadAllText(path));
+            store.Save(new[] { new LogoConfiguration { Name = "New" } });
+
+            Assert.Equal("New", Assert.Single(store.Load()).Name);
+            var aside = Assert.Single(Directory.GetFiles(folder, "logos.json.unreadable-*"));
+            Assert.Equal("{ damaged", File.ReadAllText(aside));
         }
         finally
         {
-            File.Delete(path);
-            File.Delete(path + ".bak");
+            Directory.Delete(folder, recursive: true);
         }
     }
 
